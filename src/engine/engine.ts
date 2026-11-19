@@ -52,6 +52,13 @@ export interface RunOptions {
   trace?: SuiteTrace;
   /** Reuse `<outputDir>/trace.json` when it exists. */
   reuseTrace?: boolean;
+  /**
+   * Reuse finished results stored in `<outputDir>/runs` for mutants with the
+   * same content (id aside): continues an interrupted run, and lets a run at a
+   * larger PWE limit reuse a smaller one. Combine with reuseTrace: a new trace
+   * can select different elements.
+   */
+  resume?: boolean;
   /** Execute these mutants instead of generating them. */
   mutants?: MutantDescriptor[];
   /** Reporters (default: config.reporters); `false` disables reporting. */
@@ -262,7 +269,8 @@ export class MutationEngine extends EventEmitter {
     if (m.precheckFailed) {
       return { mutant: m, status: 'SKIPPED', applied: false, applications: 0, durationMs: 0, tests: [], reason: m.precheckFailed };
     }
-    const runDir = path.join(this.paths.runs, m.id);
+    const runName = runDirName(m);
+    const runDir = path.join(this.paths.runs, runName);
     rmrf(runDir);
     const appliedDir = path.join(runDir, 'applied');
     ensureDir(appliedDir);
@@ -288,7 +296,7 @@ export class MutationEngine extends EventEmitter {
       env: { MLMT_MODE: m.layer === 'test' ? 'off' : 'mutant', MLMT_MUTANT_FILE: mutantFile, MLMT_OUT_DIR: appliedDir },
       workers: 1,
       timeoutMs: this.cfg.mutantTimeoutMs,
-      runId: m.id,
+      runId: runName,
       signal,
       logger: this.logger,
     });
@@ -319,13 +327,53 @@ export class MutationEngine extends EventEmitter {
     return result;
   }
 
-  async execute(mutants: MutantDescriptor[], baseline: BaselineResult, signal?: AbortSignal): Promise<MutantResult[]> {
+  /**
+   * Finished results under `<outputDir>/runs`, keyed by mutant content (the
+   * descriptor without its id). Ids are positional and differ between PWE
+   * levels, while the same mutant has the same content: a PWE-16 run reuses
+   * the results of a PWE-8 run on the same trace.
+   */
+  previousResults(): Map<string, MutantResult> {
+    const out = new Map<string, MutantResult>();
+    let dirs: string[] = [];
+    try {
+      dirs = fs.readdirSync(this.paths.runs);
+    } catch {
+      return out;
+    }
+    for (const d of dirs) {
+      try {
+        const r = JSON.parse(fs.readFileSync(path.join(this.paths.runs, d, 'result.json'), 'utf8')) as MutantResult;
+        if (r?.mutant && r.status) out.set(mutantKey(r.mutant), r);
+      } catch {
+        /* no result (unfinished or a baseline/trace run) */
+      }
+    }
+    return out;
+  }
+
+  async execute(mutants: MutantDescriptor[], baseline: BaselineResult, signal?: AbortSignal, resume = false): Promise<MutantResult[]> {
     this.emit('phase', 'execute');
     const baselinePassed = new Set(baseline.passed);
     let done = 0;
     const total = mutants.length;
+    const previous = new Map<string, MutantResult>();
+    if (resume) {
+      const stored = this.previousResults();
+      for (const m of mutants) {
+        const r = stored.get(mutantKey(m));
+        if (r) previous.set(m.id, { ...r, mutant: m });
+      }
+      this.logger.info(`resume: ${previous.size} of ${total} mutants already have results (${stored.size} stored)`);
+    }
     const results = await runPool(mutants, this.cfg.workers, async (m) => {
       if (signal?.aborted) return null;
+      const prev = previous.get(m.id);
+      if (prev) {
+        done++;
+        this.emit('mutant:result', prev, { done, total });
+        return prev;
+      }
       this.emit('mutant:start', m);
       const r = await this.executeOne(m, baselinePassed, signal);
       if (signal?.aborted) return null;
@@ -379,7 +427,7 @@ export class MutationEngine extends EventEmitter {
       const pwe = this.pwe(trace);
       const mutants = opts.mutants ?? this.generate(trace, pwe);
       const t0 = Date.now();
-      const results = await this.execute(mutants, trace.baseline, signal);
+      const results = await this.execute(mutants, trace.baseline, signal, !!opts.resume);
       const report = this.buildReport(results, pwe, trace, startedAt, Date.now() - t0);
       this.emit('phase', 'report');
       const files = opts.reporters === false ? [] : await runReporters(report, this.cfg, this.logger, opts.reporters ?? this.cfg.reporters);
@@ -400,4 +448,14 @@ async function isUp(url: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Identity of a mutant independent of its (positional) id. */
+export function mutantKey(m: MutantDescriptor): string {
+  return JSON.stringify({ ...m, id: undefined });
+}
+
+/** Folder of a mutant under `runs/`: id plus content hash, unique across PWE levels. */
+export function runDirName(m: MutantDescriptor): string {
+  return `${m.id}-${(hash32(mutantKey(m)) >>> 0).toString(16).padStart(8, '0')}`;
 }

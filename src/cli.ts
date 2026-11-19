@@ -44,6 +44,8 @@ Run options:
   --exclude <list>          operator ids / family prefixes to exclude
   --max-mutants <n>         execute a seeded random sample of n mutants
   --reuse-trace             reuse <outputDir>/trace.json
+  --resume                  reuse finished results in <outputDir>/runs (same mutant content,
+                            also across PWE levels; use with --reuse-trace)
   --all-tests               run the whole suite for every mutant
   --keep-sandboxes          keep sandbox directories for inspection
   --reporter <name|module>  json, html, markdown, console (repeatable)
@@ -58,7 +60,7 @@ Output:
 Exit codes: 0 ok, 1 error, 2 usage/config error, 3 below threshold, 130 interrupted
 `;
 
-const FLAGS = new Set(['reuse-trace', 'all-tests', 'keep-sandboxes', 'json', 'q', 'quiet', 'v', 'verbose', 'h', 'help', 'version', 'force']);
+const FLAGS = new Set(['reuse-trace', 'resume', 'all-tests', 'keep-sandboxes', 'json', 'q', 'quiet', 'v', 'verbose', 'h', 'help', 'version', 'force']);
 const REPEATABLE = new Set(['plugin', 'reporter']);
 
 export function parseArgs(argv: string[]): { pos: string[]; opts: Record<string, any> } {
@@ -258,7 +260,7 @@ async function main(argv: string[]): Promise<number> {
       process.once('SIGTERM', onSig);
       let files: string[] = [];
       engine.on('report', (_r, f) => (files = f));
-      const report = await engine.run({ reuseTrace: !!opts['reuse-trace'], signal: ac.signal });
+      const report = await engine.run({ reuseTrace: !!opts['reuse-trace'], resume: !!opts.resume, signal: ac.signal });
       process.off('SIGINT', onSig);
       process.off('SIGTERM', onSig);
       const score = report.totals.mutationScore === null ? null : report.totals.mutationScore * 100;
