@@ -191,7 +191,7 @@ BEWT). Status:
 
 | Subject | Status |
 |---|---|
-| MediaWiki 1.40.0 | ported (BEWT `explicit_wait`): 28 tests, 27 verified passing, test 28 not yet run; first pilot results in `experiments/results/mediawiki/` |
+| MediaWiki 1.40.0 | ported (BEWT `explicit_wait`): 28 tests, all passing; first pilot results in `experiments/results/mediawiki/` |
 | Bludit, Claroline, Joomla, Kanboard, MantisBT, PrestaShop | not yet ported |
 
 The study configs pin `"operatorSet": "thesis"` so that results stay comparable with the

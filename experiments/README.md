@@ -10,7 +10,7 @@ time under `subjects/<name>/` (deployment scripts, specs, porting notes):
 
 | Subject | Status |
 |---|---|
-| MediaWiki 1.40.0 | ported (BEWT `explicit_wait`, 28 tests; 27/27 of the `baseline` tests verified passing, test 28 not yet run) (`subjects/mediawiki/README.md`) |
+| MediaWiki 1.40.0 | ported (BEWT `explicit_wait`, 28 tests, 28/28 pass) (`subjects/mediawiki/README.md`) |
 | Bludit, Claroline, Joomla, Kanboard, MantisBT, PrestaShop | not yet ported |
 
 To reproduce:
