@@ -49,6 +49,12 @@ export interface MlmtConfig {
   network: {
     /** Playwright resource types whose requests are network-mutation targets. */
     resourceTypes: string[];
+    /**
+     * Which query parameters (and form-encoded POST body parameters) identify an
+     * endpoint: 'none' (default, `METHOD origin+path`), 'all', or a list of names
+     * (e.g. ["action", "title"] for MediaWiki's index.php/api.php).
+     */
+    endpointQuery?: PageKeyQuery;
     /** Regex: only endpoints (`METHOD url`) matching are mutated. */
     include?: string;
     /** Regex: endpoints matching are ignored. */
@@ -104,7 +110,7 @@ export const DEFAULT_CONFIG: MlmtConfig = {
   plugins: [],
   reporters: ['json', 'html'],
   pageKeyQuery: 'all',
-  network: { resourceTypes: ['xhr', 'fetch', 'document'] },
+  network: { resourceTypes: ['xhr', 'fetch', 'document'], endpointQuery: 'none' },
   test: { maxSitesPerOperator: 5 },
   testSelection: 'covering',
   mutantTimeoutMs: 5 * 60_000,
@@ -200,6 +206,10 @@ export function validateConfig(c: MlmtConfig): void {
   if (!['thesis', 'literature', 'all'].includes(c.operatorSet)) errs.push(`operatorSet must be "thesis", "literature" or "all"`);
   if (!(c.pageKeyQuery === 'all' || c.pageKeyQuery === 'none' || (Array.isArray(c.pageKeyQuery) && c.pageKeyQuery.every((x) => typeof x === 'string')))) {
     errs.push(`pageKeyQuery must be "all", "none" or a list of parameter names`);
+  }
+  const eq = c.network?.endpointQuery;
+  if (eq !== undefined && !(eq === 'all' || eq === 'none' || (Array.isArray(eq) && eq.every((x) => typeof x === 'string')))) {
+    errs.push(`network.endpointQuery must be "all", "none" or a list of parameter names`);
   }
   if (c.pageKeyNormalize !== undefined) {
     if (!Array.isArray(c.pageKeyNormalize) || !c.pageKeyNormalize.every((r) => Array.isArray(r) && r.length === 2 && r.every((x) => typeof x === 'string'))) {

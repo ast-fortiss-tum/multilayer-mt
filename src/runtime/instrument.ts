@@ -15,7 +15,7 @@ import { mlmtRecorder } from '../browser/recorder';
 import { installNetworkMutation, installResourceFailure } from '../operators/network/runtime';
 import { registry, DomOperatorDef } from '../operators/registry';
 import type { ElementInfo, InteractionRecord, JsonShape, MutantDescriptor, NetworkRecord, ResourceRecord, TestTrace } from '../types';
-import { KeyNormalizer, normalizeKey, pageKeyOf, PageKeyQuery } from '../util/pageKey';
+import { endpointUrlOf, KeyNormalizer, pageKeyOf, PageKeyQuery } from '../util/pageKey';
 import { hash32, mulberry32 } from '../util/random';
 
 type Target = Page | BrowserContext;
@@ -34,6 +34,8 @@ export interface RecorderOptions {
   pageKeyNormalize?: KeyNormalizer;
   /** Playwright resource types to record (default xhr, fetch, document). */
   resourceTypes?: string[];
+  /** Which query/form parameters identify a network endpoint (default 'none'). */
+  endpointQuery?: PageKeyQuery;
   maxElementsPerSnapshot?: number;
 }
 
@@ -82,6 +84,7 @@ export async function attachRecorder(target: Target, opts: RecorderOptions = {})
   const pageKeyQuery = opts.pageKeyQuery ?? 'all';
   const norm = opts.pageKeyNormalize;
   const resourceTypes = opts.resourceTypes ?? ['xhr', 'fetch', 'document'];
+  const endpointQuery = opts.endpointQuery ?? 'none';
   const snapshots: Record<string, Record<string, ElementInfo>> = {};
   const interactions: InteractionRecord[] = [];
   const network: NetworkRecord[] = [];
@@ -150,7 +153,7 @@ export async function attachRecorder(target: Target, opts: RecorderOptions = {})
         pageKey: frameUrl && /^https?:/.test(frameUrl) ? pageKeyOf(frameUrl, pageKeyQuery, norm) : pageKeyOf(url, pageKeyQuery, norm),
         method: req.method(),
         url,
-        endpoint: `${req.method()} ${normalizeKey(u.origin + u.pathname, norm)}`,
+        endpoint: `${req.method()} ${endpointUrlOf(url, endpointQuery, norm, { contentType: req.headers()['content-type'], postData: req.postData() })}`,
         resourceType: rt,
         status: response.status(),
         contentType,
@@ -300,23 +303,27 @@ export async function applyDomMutation(
 
 /**
  * Inject one network-layer mutation by operator id.
- * `url` is matched against origin + pathname (query ignored).
+ * `url` is matched against origin + pathname (query ignored), unless
+ * `endpointQuery` names parameters that identify the endpoint: then `url`'s
+ * values of those parameters (from the query string, or a form-encoded body
+ * for POST) must match as well.
  */
 export async function applyNetworkMutation(
   target: Target,
-  o: { operator: string; url: string; method?: string; params?: Record<string, unknown>; id?: string } & ApplyOptions,
+  o: { operator: string; url: string; method?: string; params?: Record<string, unknown>; id?: string; endpointQuery?: PageKeyQuery } & ApplyOptions,
 ): Promise<MutationHandle> {
   const def = registry.get(o.operator);
   if (def.layer !== 'network') throw new Error(`${o.operator} is not a network-layer operator`);
-  const u = new URL(o.url);
   const method = (o.method || 'GET').toUpperCase();
+  const eq = o.endpointQuery ?? 'none';
+  const urlBase = endpointUrlOf(o.url, eq);
   return applyMutant(
     target,
     {
-      id: o.id ?? `${o.operator}@${method} ${u.origin}${u.pathname}`,
+      id: o.id ?? `${o.operator}@${method} ${urlBase}`,
       operator: o.operator,
       layer: 'network',
-      target: { kind: 'network', endpoint: `${method} ${u.origin}${u.pathname}`, method, urlBase: u.origin + u.pathname, description: o.url },
+      target: { kind: 'network', endpoint: `${method} ${urlBase}`, method, urlBase, description: o.url, ...(eq !== 'none' ? { endpointQuery: eq } : {}) },
       params: { ...def.defaults, ...(o.params || {}) },
       testFiles: [],
     },

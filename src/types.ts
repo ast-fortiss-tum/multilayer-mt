@@ -84,7 +84,7 @@ export interface NetworkRecord {
   pageKey: string;
   method: string;
   url: string;
-  /** Endpoint key: METHOD origin+pathname */
+  /** Endpoint key: METHOD origin+pathname[?selected params] (see network.endpointQuery) */
   endpoint: string;
   resourceType: string;
   status: number;
@@ -184,8 +184,10 @@ export interface NetworkTarget {
   kind: 'network';
   endpoint: string;
   method: string;
-  /** origin + pathname; query is ignored for matching */
+  /** origin + pathname [+ '?' + selected params]: what requests are matched against */
   urlBase: string;
+  /** Parameters that are part of `urlBase` (network.endpointQuery at generation; absent = 'none'). */
+  endpointQuery?: import('./util/pageKey').PageKeyQuery;
   description: string;
 }
 

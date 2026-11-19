@@ -46,6 +46,10 @@
       "type": "object", "additionalProperties": false,
       "properties": {
         "resourceTypes": { "type": "array", "items": { "type": "string" } },
+        "endpointQuery": {
+          "description": "Which query parameters (and form-encoded POST body parameters) identify a network endpoint: \"none\" (default: METHOD origin+path), \"all\", or a list of names.",
+          "oneOf": [{ "enum": ["all", "none"] }, { "type": "array", "items": { "type": "string" } }]
+        },
         "include": { "type": "string" },
         "exclude": { "type": "string" },
         "thirdParty": { "type": "boolean" }

@@ -2,7 +2,7 @@ import type { BrowserContext, Route, Request } from '@playwright/test';
 import type { MutantDescriptor, NetworkTarget } from '../../types';
 import { addField, changeType, dropField, invalidEnum, renameField, reorderArrays, Transformed } from './payload';
 import { mulberry32 } from '../../util/random';
-import { KeyNormalizer, urlBaseOf } from '../../util/pageKey';
+import { KeyNormalizer, endpointUrlOf } from '../../util/pageKey';
 import { registry, NetworkOperatorDef } from '../registry';
 
 export type AppliedCallback = (detail: string) => void;
@@ -41,7 +41,9 @@ export async function installNetworkMutation(
   const state: Record<string, any> = {};
 
   const matches = (req: Request) =>
-    req.method().toUpperCase() === target.method.toUpperCase() && urlBaseOf(req.url(), normalize) === target.urlBase;
+    req.method().toUpperCase() === target.method.toUpperCase() &&
+    endpointUrlOf(req.url(), target.endpointQuery ?? 'none', normalize, { contentType: req.headers()['content-type'], postData: req.postData() }) ===
+      target.urlBase;
 
   const payloadOp = async (route: Route, fn: (json: unknown) => Transformed) => {
     const response = await route.fetch();

@@ -284,7 +284,6 @@ function generateNetwork(cfg: ResolvedConfig, trace: SuiteTrace, reg: OperatorRe
   }
   const out: Omit<MutantDescriptor, 'id'>[] = [];
   for (const [endpoint, { rec, files, shape }] of [...endpoints.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    const u = new URL(rec.url);
     for (const op of ops) {
       const params = paramsFor(cfg, op, inferNetworkParams(op.id, op.defaults, shape));
       const def = op as NetworkOperatorDef;
@@ -299,7 +298,8 @@ function generateNetwork(cfg: ResolvedConfig, trace: SuiteTrace, reg: OperatorRe
           kind: 'network',
           endpoint,
           method: rec.method,
-          urlBase: normalizeKey(u.origin + u.pathname, cfg.pageKeyNormalize),
+          urlBase: endpoint.slice(rec.method.length + 1),
+          ...(cfg.network.endpointQuery && cfg.network.endpointQuery !== 'none' ? { endpointQuery: cfg.network.endpointQuery } : {}),
           description: `${endpoint} [${rec.resourceType}${shape ? ', json' : ''}]`,
         },
         params,

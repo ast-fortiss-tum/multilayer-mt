@@ -29,6 +29,10 @@ let browser: Browser;
 
 before(async () => {
   server = http.createServer((req, res) => {
+    if (req.url?.startsWith('/api.php')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true }));
+    }
     if (req.url?.startsWith('/api/items')) {
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ status: 'OK', items: [{ name: 'a' }, { name: 'b' }] }));
@@ -210,6 +214,29 @@ describe('runtime instrumentation', () => {
     await assertText(page, '#st', 'INVALID_STATUS');
     assert.equal(h.applied().length, 1);
     await page.close();
+  });
+
+  test('network.endpointQuery separates one endpoint path by action (query and form body)', async () => {
+    const context = await browser.newContext();
+    const rec = await attachRecorder(context, { endpointQuery: ['action'] });
+    const page = await context.newPage();
+    await page.goto(base);
+    const post = (action: string) =>
+      page.evaluate((a) => fetch('/api.php?format=json', { method: 'POST', body: new URLSearchParams({ action: a, token: 't' }) }).then((r) => r.status), action);
+    await post('edit');
+    await post('query');
+    await page.evaluate(() => fetch('/api.php?action=query&list=search').then((r) => r.status));
+    const trace = await rec.stop({ testFile: 'eq', testTitle: 'eq' });
+    const eps = [...new Set(trace.network.filter((n) => n.url.includes('/api.php')).map((n) => n.endpoint))].sort();
+    assert.deepEqual(eps, [`GET ${base}/api.php?action=query`, `POST ${base}/api.php?action=edit`, `POST ${base}/api.php?action=query`]);
+    // a mutant on POST action=edit fails only that request
+    const h = await applyNetworkMutation(context, {
+      operator: 'NSO.status.override', method: 'POST', url: `${base}/api.php?action=edit`, endpointQuery: ['action'], params: { status: 500 },
+    });
+    assert.equal(await post('edit'), 500);
+    assert.equal(await post('query'), 200);
+    assert.equal(h.applied().length, 1);
+    await context.close();
   });
 
   test('attachRecorder records a crawl that feeds the PWE model', async () => {

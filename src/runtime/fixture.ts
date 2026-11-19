@@ -33,6 +33,7 @@ const OUT_DIR = process.env.MLMT_OUT_DIR || '';
 const TEST_DIR = process.env.MLMT_TEST_DIR || '';
 const PAGE_KEY_QUERY: PageKeyQuery = process.env.MLMT_PAGE_KEY_QUERY ? JSON.parse(process.env.MLMT_PAGE_KEY_QUERY) : 'all';
 const PAGE_KEY_NORMALIZE: KeyNormalizer | undefined = process.env.MLMT_PAGE_KEY_NORMALIZE ? JSON.parse(process.env.MLMT_PAGE_KEY_NORMALIZE) : undefined;
+const ENDPOINT_QUERY: PageKeyQuery = process.env.MLMT_ENDPOINT_QUERY ? JSON.parse(process.env.MLMT_ENDPOINT_QUERY) : 'none';
 const NET_TYPES: string[] = process.env.MLMT_NET_TYPES ? JSON.parse(process.env.MLMT_NET_TYPES) : ['xhr', 'fetch', 'document'];
 const MAX_ELEMENTS = Number(process.env.MLMT_MAX_ELEMENTS || 3000);
 const SEED = Number(process.env.MLMT_SEED || 42);
@@ -55,7 +56,7 @@ function outFile(prefix: string, testInfo: TestInfo): string {
 async function setup(context: BrowserContext, testInfo: TestInfo): Promise<(() => Promise<void>) | null> {
   if (!OUT_DIR) return null;
   if (MODE === 'trace') {
-    const rec = await attachRecorder(context, { pageKeyQuery: PAGE_KEY_QUERY, pageKeyNormalize: PAGE_KEY_NORMALIZE, resourceTypes: NET_TYPES, maxElementsPerSnapshot: MAX_ELEMENTS });
+    const rec = await attachRecorder(context, { pageKeyQuery: PAGE_KEY_QUERY, pageKeyNormalize: PAGE_KEY_NORMALIZE, resourceTypes: NET_TYPES, endpointQuery: ENDPOINT_QUERY, maxElementsPerSnapshot: MAX_ELEMENTS });
     return async () => {
       const trace = await rec.stop({ testFile: relTestFile(testInfo), testTitle: testInfo.titlePath.slice(1).join(' > '), status: testInfo.status || 'unknown' });
       fs.mkdirSync(OUT_DIR, { recursive: true });
