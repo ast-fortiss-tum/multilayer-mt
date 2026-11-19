@@ -135,13 +135,20 @@ support, and config files in JSON/JS/MJS with a JSON Schema. See
 
 Configuration highlights (full list in [`docs/config.schema.json`](docs/config.schema.json)):
 `layers`, `maxPwe`, `workers`, `testSelection`, `operatorSet`, `operators.include/exclude`,
-`operatorParams`, `pageKeyQuery` (which query parameters identify a page) and
+`operatorParams`, `pageKeyQuery` (which query parameters identify a page), `network.endpointQuery` (which query or
+form parameters identify a network endpoint, e.g. `action` for MediaWiki's `api.php`) and
 `pageKeyNormalize` (regex rewrites that make page keys and endpoints stable when URLs embed
 run-specific ids, e.g. test-generated page titles).
 
 Outputs (in `.mlmt/` by default): `trace.json`, `pwe-<N>.json`,
 `mutants-pwe<N>.json`, `report-pwe<N>.{json,html}`, and per-mutant folders under
-`runs/` (mutant descriptor, mutated test file, result).
+`runs/<id>-<hash>/` (mutant descriptor, mutated test file, result).
+
+`--resume` (with `--reuse-trace`) reuses every stored result whose mutant has the same
+content, whatever its id. This continues an interrupted run and makes PWE levels
+incremental: on one trace the mutants of PWE-4 are a subset of those of PWE-8 and these of
+PWE-16, so `run --max-pwe 8` followed by `run --max-pwe 16 --reuse-trace --resume`
+executes only the mutants PWE-16 adds, and the PWE-4 report costs nothing.
 
 ## How a mutant is executed
 
@@ -184,7 +191,7 @@ BEWT). Status:
 
 | Subject | Status |
 |---|---|
-| MediaWiki 1.40.0 | ported: 27 tests, all passing; first pilot results in `experiments/results/mediawiki/` |
+| MediaWiki 1.40.0 | ported (BEWT `explicit_wait`): 28 tests, 27 verified passing, test 28 not yet run; first pilot results in `experiments/results/mediawiki/` |
 | Bludit, Claroline, Joomla, Kanboard, MantisBT, PrestaShop | not yet ported |
 
 The study configs pin `"operatorSet": "thesis"` so that results stay comparable with the

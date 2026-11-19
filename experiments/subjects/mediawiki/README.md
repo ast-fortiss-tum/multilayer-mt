@@ -1,8 +1,10 @@
 # MediaWiki subject (BEWT `mediawiki-1.40.0`)
 
 Playwright (TypeScript) port of the BEWT MediaWiki suite
-(<https://github.com/OlianasD/BenchmarkE2EWebTesting>, `mediawiki/baseline/mediawiki-1.40.0`,
-Java + Selenium + JUnit, 27 tests). The thesis used Playwright versions of the
+(<https://github.com/OlianasD/BEWT>, `mediawiki/explicit_wait/mediawiki-1.40.0`,
+Java + Selenium + JUnit, 28 tests). The port was first written from the `baseline`
+variant (27 tests) and then aligned with `explicit_wait`, which is the closer match for
+Playwright's waiting model and adds `CloseInitialEditorUserPopupTest`. The thesis used Playwright versions of the
 BEWT suites; those were not published, so this port was written from the Java
 sources and the Gherkin specifications.
 
@@ -10,7 +12,7 @@ sources and the Gherkin specifications.
 
 ```bash
 ./docker/setup.sh            # MediaWiki 1.40.0 + MariaDB on http://localhost:8080
-npx playwright test          # from this directory; all 27 tests should pass
+npx playwright test          # from this directory; all 28 tests should pass
 # mutation testing (from the repository root)
 node dist/src/cli.js run -c experiments/subjects/mediawiki.mlmt.json
 ```
@@ -21,7 +23,11 @@ node dist/src/cli.js run -c experiments/subjects/mediawiki.mlmt.json
 
 One spec per Java test class, numbered as in the BEWT `TestSuite` order
 (and the Gherkin files): `01-create-user.spec.ts` = `CreateUserTest`, ...,
-`27-create-empty-user-fails.spec.ts` = `CreateEmptyUser_Fails`. Each spec
+`27-create-empty-user-fails.spec.ts` = `CreateEmptyUser_Fails` (`CreateEmptyUser_GetsWarningTest`
+in `explicit_wait`, same body). `28-close-initial-editor-user-popup.spec.ts` =
+`CloseInitialEditorUserPopupTest`, which is 3rd in the `explicit_wait` suite order; it was
+appended as 28 so that the existing spec names (and the mutant ids of earlier runs)
+stay unchanged. Each spec
 performs the same UI steps and the same assertions as its Java test; the
 steps of the Java page objects are written inline in the spec so that the
 test-script mutation operators (which only mutate `*.spec.ts`) see them.

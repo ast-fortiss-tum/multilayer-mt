@@ -194,7 +194,7 @@ test('every operator has at least one site on the inline samples', () => {
 
 test('site counts on the MediaWiki suite', () => {
   const files = Object.entries(sourceFiles()).filter(([f]) => f.includes('mediawiki'));
-  assert.equal(files.length, 27);
+  assert.equal(files.length, 28); // BEWT explicit_wait
   const rows = IDS.map((id) => [id, files.reduce((n, [, src]) => n + sitesOf(id, src).length, 0)] as const);
   console.log(rows.map(([id, n]) => `${id.padEnd(22)} ${n}`).join('\n'));
   // spot checks
