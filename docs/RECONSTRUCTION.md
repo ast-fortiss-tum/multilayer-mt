@@ -199,7 +199,7 @@ our pilot closely:
 
 | Operator family | MAEWU (Table VIII) | Pilot |
 |---|---|---|
-| SVM (style visibility) | 0.17 | 0.19 (8 / 42, all SVM variants) |
+| SVM (style visibility) | 0.23 | 0.19 (8 / 42, all SVM variants) |
 | CDM (content delete) | 0.18 | 0.24 (6 / 25, all CDM variants) |
 | EHDM (event handler delete) | 0.00 | 0.00 (0 / 9) |
 | TIM (tree insert) | 0.03 | 0.00 (0 / 21) |
