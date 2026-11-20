@@ -82,7 +82,8 @@ come last, if at all (**ASK**). Bludit after Kanboard.
 
 ## Rules
 
-- Machine: exclusive from Monday 2026-11-23 (crawlbench done). Heavy runs can go day
+- Machine: ours once the crawlbench session reports that it is done (Monday
+  2026-11-23 if stopped after pass 2, else Tue/Wed). Heavy runs can go day
   and night; one mutation run at a time.
 - Disk: check `df -h /` before each run; results take about 0.4 GB per app.
   Docker images and build cache that are not this project's are not ours to
