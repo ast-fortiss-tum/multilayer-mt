@@ -265,7 +265,7 @@ export class MutationEngine extends EventEmitter {
 
   /* ------------------------------------------------- step 4: execution */
 
-  async executeOne(m: MutantDescriptor, baselinePassed: Set<string>, signal?: AbortSignal): Promise<MutantResult> {
+  async executeOne(m: MutantDescriptor, baselinePassed: Set<string>, signal?: AbortSignal, slot = 0): Promise<MutantResult> {
     if (m.precheckFailed) {
       return { mutant: m, status: 'SKIPPED', applied: false, applications: 0, durationMs: 0, tests: [], reason: m.precheckFailed };
     }
@@ -293,7 +293,9 @@ export class MutationEngine extends EventEmitter {
     const run = await runPlaywright(this.cfg, {
       sandbox,
       files: m.testFiles,
-      env: { MLMT_MODE: m.layer === 'test' ? 'off' : 'mutant', MLMT_MUTANT_FILE: mutantFile, MLMT_OUT_DIR: appliedDir },
+      // MLMT_SLOT: the pool worker (0 .. workers-1), for subjects that give each
+      // worker its own application instance (see experiments/subjects/mantisbt)
+      env: { MLMT_MODE: m.layer === 'test' ? 'off' : 'mutant', MLMT_MUTANT_FILE: mutantFile, MLMT_OUT_DIR: appliedDir, MLMT_SLOT: String(slot) },
       workers: 1,
       timeoutMs: this.cfg.mutantTimeoutMs,
       runId: runName,
@@ -366,7 +368,7 @@ export class MutationEngine extends EventEmitter {
       }
       this.logger.info(`resume: ${previous.size} of ${total} mutants already have results (${stored.size} stored)`);
     }
-    const results = await runPool(mutants, this.cfg.workers, async (m) => {
+    const results = await runPool(mutants, this.cfg.workers, async (m, _i, slot) => {
       if (signal?.aborted) return null;
       const prev = previous.get(m.id);
       if (prev) {
@@ -375,7 +377,7 @@ export class MutationEngine extends EventEmitter {
         return prev;
       }
       this.emit('mutant:start', m);
-      const r = await this.executeOne(m, baselinePassed, signal);
+      const r = await this.executeOne(m, baselinePassed, signal, slot);
       if (signal?.aborted) return null;
       done++;
       this.logger.info(`[${done}/${total}] ${m.id} ${m.operator.padEnd(28)} ${r.status.padEnd(8)} ${(r.durationMs / 1000).toFixed(1)}s  ${m.target.description.slice(0, 80)}`);
