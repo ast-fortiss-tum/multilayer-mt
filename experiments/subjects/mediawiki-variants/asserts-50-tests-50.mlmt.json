@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../docs/config.schema.json",
+  "app": "MediaWiki (asserts-50-tests-50)",
+  "projectRoot": "asserts-50-tests-50",
+  "playwrightConfig": "playwright.config.ts",
+  "testDir": "tests",
+  "outputDir": "../../../results/mediawiki-variants/asserts-50-tests-50",
+  "maxPwe": 4,
+  "workers": 4,
+  "operatorSet": "thesis",
+  "layers": [
+    "dom",
+    "network",
+    "test"
+  ],
+  "pageKeyQuery": [
+    "title",
+    "action",
+    "veaction"
+  ],
+  "pageKeyNormalize": [
+    [
+      "Q9[0-9a-f]{8}",
+      "Q9#"
+    ]
+  ],
+  "network": {
+    "resourceTypes": [
+      "xhr",
+      "fetch",
+      "document"
+    ],
+    "endpointQuery": [
+      "action",
+      "title",
+      "list",
+      "prop",
+      "meta",
+      "paction"
+    ]
+  },
+  "test": {
+    "maxSitesPerOperator": 5
+  },
+  "testSelection": "covering",
+  "mutantTimeoutMs": 300000,
+  "playwrightArgs": [
+    "--project=chromium"
+  ],
+  "keepWebServer": false,
+  "reporters": [
+    "json",
+    "html",
+    "console"
+  ]
+}
