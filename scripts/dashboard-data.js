@@ -7,7 +7,8 @@ const fs = require('fs'), path = require('path');
 const root = process.argv[2], out = process.argv[3];
 const key = (m) => JSON.stringify({ ...m, id: undefined });
 const rows = new Map();
-for (const app of ['mediawiki', 'claroline']) {
+const NAMES = { mediawiki: 'MediaWiki', claroline: 'Claroline', mantisbt: 'MantisBT' };
+for (const app of Object.keys(NAMES)) {
   const dir = path.join(root, app);
   const res = new Map();
   for (const d of fs.readdirSync(path.join(dir, 'runs'))) {
@@ -38,7 +39,7 @@ for (const app of ['mediawiki', 'claroline']) {
       const status = r ? r.status : 'PENDING';
       const tag = m.layer === 'dom' ? ((m.target.description || '').match(/^<(\w+)>/) || [, 'page'])[1] : '';
       const gap = r && r.status === 'SURVIVED' ? r.gapCategory || '' : '';
-      const k = [app === 'mediawiki' ? 'MediaWiki' : 'Claroline', n, m.layer, m.operator.split('.')[0], m.operator, tag, status, gap].join('\t');
+      const k = [NAMES[app], n, m.layer, m.operator.split('.')[0], m.operator, tag, status, gap].join('\t');
       rows.set(k, (rows.get(k) || 0) + 1);
     }
   }

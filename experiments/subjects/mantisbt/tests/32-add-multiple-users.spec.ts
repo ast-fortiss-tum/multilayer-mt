@@ -1,0 +1,41 @@
+import { test, expect, login } from './support/mantis';
+
+// BEWT: base.AddMultipleUsersTest
+test('add multiple users', async ({ page }) => {
+  await login(page);
+  await page.locator('a:visible', { hasText: /^\s*Manage\s*$/ }).first().click();
+  await page.locator('a:visible', { hasText: /^\s*Manage Users\s*$/ }).first().click();
+  await page.locator('xpath=//*[@id="manage-user-div"]/div[1]/a').click();
+  await page.locator('[name="username"]').fill('username001');
+  await page.locator('[name="realname"]').fill('username001');
+  await page.locator('[name="email"]').fill('username001@username.it');
+  await page.locator('[name="access_level"]').selectOption({ label: 'updater' });
+  await page.locator('xpath=//*[@id="manage-user-create-form"]/div/div[3]/input').click();
+  await page.locator('a:visible', { hasText: /^\s*Manage Users\s*$/ }).first().click();
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[2]/td[1]/a')).toHaveText('username001');
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[2]/td[2]')).toHaveText('username001');
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[2]/td[3]')).toHaveText('username001@username.it');
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[2]/td[4]')).toHaveText('updater');
+  await page.locator('xpath=//*[@id="manage-user-div"]/div[1]/a').click();
+  await page.locator('[name="username"]').fill('username002');
+  await page.locator('[name="realname"]').fill('username002');
+  await page.locator('[name="email"]').fill('username002@username.it');
+  await page.locator('[name="access_level"]').selectOption({ label: 'updater' });
+  await page.locator('xpath=//*[@id="manage-user-create-form"]/div/div[3]/input').click();
+  await page.locator('a:visible', { hasText: /^\s*Manage Users\s*$/ }).first().click();
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[3]/td[1]/a')).toHaveText('username002');
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[3]/td[2]')).toHaveText('username002');
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[3]/td[3]')).toHaveText('username002@username.it');
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[3]/td[4]')).toHaveText('updater');
+  await page.locator('xpath=//*[@id="manage-user-div"]/div[1]/a').click();
+  await page.locator('[name="username"]').fill('username003');
+  await page.locator('[name="realname"]').fill('username003');
+  await page.locator('[name="email"]').fill('username003@username.it');
+  await page.locator('[name="access_level"]').selectOption({ label: 'updater' });
+  await page.locator('xpath=//*[@id="manage-user-create-form"]/div/div[3]/input').click();
+  await page.locator('a:visible', { hasText: /^\s*Manage Users\s*$/ }).first().click();
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[4]/td[1]/a')).toHaveText('username003');
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[4]/td[2]')).toHaveText('username003');
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[4]/td[3]')).toHaveText('username003@username.it');
+  await expect(page.locator('xpath=//*[@id="main-container"]/div[2]/div[2]/div/div/div[4]/div[2]/div[2]/div/table/tbody/tr[4]/td[4]')).toHaveText('updater');
+});
