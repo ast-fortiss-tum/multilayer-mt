@@ -23,7 +23,7 @@ test('create and link page', async ({ page }) => {
   await page.getByLabel('Search internal pages').fill(target);
   await page.locator('.ve-ui-mwLinkAnnotationInspector .oo-ui-menuOptionWidget').filter({ hasText: target }).first().click();
   await page.locator('.ve-ce-documentNode').click();
-  // [asserts-100] assertion removed
+  await expect(page.locator('.ve-ui-mwLinkAnnotationInspector.oo-ui-window-active')).toHaveCount(0);
   await page.keyboard.press('End');
   await page.keyboard.type(' technique that aims to test a system as a whole, as a human tester would');
   await page.getByRole('button', { name: 'Save page…' }).click();

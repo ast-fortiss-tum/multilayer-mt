@@ -21,6 +21,6 @@ test('add category', async ({ page }) => {
   await page.getByRole('button', { name: 'Save changes…' }).click();
   await page.locator('.ve-ui-mwSaveDialog-summary textarea').fill('Added category');
   await page.locator('.ve-ui-mwSaveDialog').getByRole('button', { name: 'Save changes' }).click();
-  // [asserts-50] assertion removed
+  await expect(page.locator('#firstHeading')).toHaveText(title);
   // [asserts-50] assertion removed
 });

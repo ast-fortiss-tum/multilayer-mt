@@ -16,5 +16,5 @@ test('change password too common', async ({ page }) => {
   await page.locator('[name=password]').fill('password123');
   await page.locator('[name=retype]').fill('password123');
   await page.locator('#change_credentials_submit').click();
-  // [asserts-50] assertion removed
+  await expect(page.locator('#mw-content-text form .mw-htmlform-ooui-header-errors .oo-ui-messageWidget')).toHaveText('The password entered is in a list of very commonly used passwords. Please choose a more unique password.');
 });

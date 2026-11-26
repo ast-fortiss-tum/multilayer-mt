@@ -21,5 +21,5 @@ test('edit page', async ({ page }) => {
   await page.locator('.ve-ui-mwSaveDialog-summary textarea').fill('Page expanded');
   await page.locator('.ve-ui-mwSaveDialog').getByRole('button', { name: 'Save changes' }).click();
   await expect(page.locator('#firstHeading')).toHaveText(title);
-  // [asserts-50] assertion removed
+  await expect(page.locator('#mw-content-text')).toHaveText(TEXT + MORE, { useInnerText: true });
 });

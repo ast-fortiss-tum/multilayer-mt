@@ -13,7 +13,7 @@ test('close initial editor popup as user', async ({ page }) => {
   await page.locator('#searchInput').press('Enter');
   await page.getByRole('link', { name: title, exact: true }).click();
   const welcome = page.locator('.ve-init-mw-welcomeDialog');
-  await expect(welcome.getByRole('button', { name: 'Start editing' })).toBeVisible();
+  // [asserts-50] assertion removed
   await welcome.getByRole('button', { name: 'Start editing' }).click();
   // [asserts-50] assertion removed
 });

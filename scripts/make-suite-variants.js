@@ -19,6 +19,9 @@
  * It is replaced by a comment, so line numbers stay the same. Dropped tests are
  * skipped rather than deleted, so that MultilayerMT's covering-test lists (from
  * the full suite's trace) stay valid. Support files are not changed.
+ * `--keep file:line` (repeatable) protects an assertion that also synchronises
+ * the test (e.g. waits for a dialog to close before the next click): removing
+ * it would make the test fail without any mutation, so it is never removed.
  * The choices are written to <out>/variants.json.
  */
 'use strict';
@@ -84,9 +87,10 @@ function tests(file, src) {
 }
 
 function main(argv) {
-  const args = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--seed');
+  const args = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--seed' && argv[i - 1] !== '--keep');
   const seedIx = argv.indexOf('--seed');
   const seed = seedIx >= 0 ? Number(argv[seedIx + 1]) : 42;
+  const keep = new Set(argv.flatMap((a, i) => (argv[i - 1] === '--keep' ? [a] : [])));
   const [subject, out] = args;
   if (!subject || !out) {
     console.error('usage: node scripts/make-suite-variants.js <subject dir> <out dir> [--seed n]');
@@ -96,7 +100,14 @@ function main(argv) {
   const specs = fs.readdirSync(testDir).filter((f) => f.endsWith('.spec.ts')).sort();
   const sources = Object.fromEntries(specs.map((f) => [f, fs.readFileSync(path.join(testDir, f), 'utf8')]));
 
-  const allAsserts = specs.flatMap((f) => assertions(f, sources[f]).map((a) => ({ file: f, ...a })));
+  const found = specs.flatMap((f) => assertions(f, sources[f]).map((a) => ({ file: f, ...a })));
+  const allAsserts = found.filter((a) => !keep.has(`${a.file}:${a.line}`));
+  const kept = found.filter((a) => keep.has(`${a.file}:${a.line}`)).map((a) => `${a.file}:${a.line}`);
+  const unknown = [...keep].filter((k) => !kept.includes(k));
+  if (unknown.length) {
+    console.error(`--keep: no assertion at ${unknown.join(', ')}`);
+    process.exit(2);
+  }
   const allTests = specs.flatMap((f) => tests(f, sources[f]).map((t) => ({ file: f, ...t })));
   const aOrder = shuffle(allAsserts, mulberry32(seed));
   const tOrder = shuffle(allTests, mulberry32(seed + 1));
@@ -119,7 +130,7 @@ function main(argv) {
     }
   };
 
-  const summary = { subject, seed, assertions: allAsserts.length, tests: allTests.length, variants: {} };
+  const summary = { subject, seed, assertions: found.length, kept, removable: allAsserts.length, tests: allTests.length, variants: {} };
   for (const [name, v] of Object.entries(variants)) {
     const dir = path.join(out, name);
     fs.rmSync(dir, { recursive: true, force: true });

@@ -12,6 +12,6 @@ test('create template', async ({ page }) => {
   await page.getByRole('link', { name: title, exact: true }).click();
   await page.locator('#wpTextbox1').fill('Developer: {{{dev}}} Latest version: {{{ver}}}');
   await page.locator('#wpSave').click();
-  await expect(page.locator('#firstHeading')).toHaveText(title);
   // [asserts-50] assertion removed
+  await expect(page.locator('#mw-content-text')).toHaveText('Developer: {{{dev}}} Latest version: {{{ver}}}', { useInnerText: true });
 });

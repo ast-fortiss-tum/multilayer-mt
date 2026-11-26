@@ -11,6 +11,6 @@ test('search page', async ({ page }) => {
   await searchReady(page);
   await page.locator('#searchInput').pressSequentially(title);
   await page.locator('#searchInput').press('Enter');
-  await expect(page.locator('#firstHeading')).toHaveText(title);
+  // [asserts-50-tests-50] assertion removed
   await expect(page.locator('#mw-content-text')).toHaveText(TEXT, { useInnerText: true });
 });

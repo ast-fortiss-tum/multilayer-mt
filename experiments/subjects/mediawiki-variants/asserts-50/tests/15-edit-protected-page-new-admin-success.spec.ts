@@ -25,6 +25,6 @@ test('edit protected page as new admin succeeds', async ({ page }) => {
   await page.getByRole('button', { name: 'Save changes…' }).click();
   await page.locator('.ve-ui-mwSaveDialog-summary textarea').fill('Page expanded');
   await page.locator('.ve-ui-mwSaveDialog').getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.locator('#firstHeading')).toHaveText(title);
   // [asserts-50] assertion removed
-  await expect(page.locator('#mw-content-text')).toHaveText(`Developer: Selenium Latest version: 3.141.59${TEXT}${MORE}`, { useInnerText: true });
 });

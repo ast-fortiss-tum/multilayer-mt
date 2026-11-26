@@ -21,6 +21,6 @@ test('apply template', async ({ page }) => {
   await page.locator('#wpTextbox1').press(DOC_START);
   await page.locator('#wpTextbox1').pressSequentially(`{{${template}|dev=Selenium|ver=3.141.59}}`);
   await page.locator('#wpSave').click();
-  // [asserts-50] assertion removed
+  await expect(page.locator('#firstHeading')).toHaveText(title);
   await expect(page.locator('#mw-content-text')).toContainText('Developer: Selenium Latest version: 3.141.59', { useInnerText: true });
 });

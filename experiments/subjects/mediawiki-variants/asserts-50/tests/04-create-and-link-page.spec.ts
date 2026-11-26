@@ -23,14 +23,14 @@ test('create and link page', async ({ page }) => {
   await page.getByLabel('Search internal pages').fill(target);
   await page.locator('.ve-ui-mwLinkAnnotationInspector .oo-ui-menuOptionWidget').filter({ hasText: target }).first().click();
   await page.locator('.ve-ce-documentNode').click();
-  // [asserts-50] assertion removed
+  await expect(page.locator('.ve-ui-mwLinkAnnotationInspector.oo-ui-window-active')).toHaveCount(0);
   await page.keyboard.press('End');
   await page.keyboard.type(' technique that aims to test a system as a whole, as a human tester would');
   await page.getByRole('button', { name: 'Save page…' }).click();
   await page.locator('.ve-ui-mwSaveDialog-summary textarea').fill('Page created');
   await page.locator('.ve-ui-mwSaveDialog').getByRole('button', { name: 'Save page' }).click();
-  await expect(page.locator('#firstHeading')).toHaveText(title);
+  // [asserts-50] assertion removed
   await page.locator('#mw-content-text').getByRole('link', { name: target, exact: true }).click();
   await expect(page.locator('#firstHeading')).toHaveText(target);
-  // [asserts-50] assertion removed
+  await expect(page.locator('#mw-content-text')).toHaveText(TARGET_TEXT, { useInnerText: true });
 });
