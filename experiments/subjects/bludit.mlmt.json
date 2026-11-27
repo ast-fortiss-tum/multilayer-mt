@@ -15,6 +15,7 @@
   "test": { "maxSitesPerOperator": 5 },
   "testSelection": "covering",
   "mutantTimeoutMs": 300000,
+  "stopOnFirstFailure": true,
   "playwrightArgs": ["--project=chromium"],
   "keepWebServer": false,
   "reporters": ["json", "html", "console"]

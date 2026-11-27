@@ -298,6 +298,7 @@ export class MutationEngine extends EventEmitter {
       env: { MLMT_MODE: m.layer === 'test' ? 'off' : 'mutant', MLMT_MUTANT_FILE: mutantFile, MLMT_OUT_DIR: appliedDir, MLMT_SLOT: String(slot) },
       workers: 1,
       timeoutMs: this.cfg.mutantTimeoutMs,
+      maxFailures: this.cfg.stopOnFirstFailure ? 1 : undefined,
       runId: runName,
       signal,
       logger: this.logger,

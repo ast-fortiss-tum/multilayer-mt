@@ -22,6 +22,8 @@ export interface RunOptions {
   timeoutMs: number;
   /** unique run id (output folders) */
   runId: string;
+  /** Stop after this many failed tests (Playwright `--max-failures`); unset = run all. */
+  maxFailures?: number;
   signal?: AbortSignal;
   logger?: Logger;
 }
@@ -95,6 +97,7 @@ export async function runPlaywright(cfg: ResolvedConfig, opts: RunOptions): Prom
     '--reporter=json',
     `--workers=${opts.workers}`,
     '--retries=0',
+    ...(opts.maxFailures ? [`--max-failures=${opts.maxFailures}`] : []),
     ...cfg.playwrightArgs,
     ...opts.files.map((f) => escapeRegex(path.join(opts.sandbox.testDir, f).split(path.sep).join('/')) + '$'),
   ];

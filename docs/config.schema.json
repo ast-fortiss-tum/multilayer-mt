@@ -75,6 +75,7 @@
     "maxElementsPerSnapshot": { "type": "integer", "minimum": 1 },
     "maxMutants": { "type": "integer", "minimum": 0 },
     "keepSandboxes": { "type": "boolean" },
-    "requireGreenBaseline": { "type": "boolean" }
+    "requireGreenBaseline": { "type": "boolean" },
+    "stopOnFirstFailure": { "type": "boolean" }
   }
 }

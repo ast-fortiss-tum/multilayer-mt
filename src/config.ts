@@ -88,6 +88,12 @@ export interface MlmtConfig {
   keepSandboxes: boolean;
   /** Abort if the baseline has failing tests (otherwise they are ignored). */
   requireGreenBaseline: boolean;
+  /**
+   * Stop a mutant's run at its first failing test (`--max-failures=1`): one
+   * failure already makes it KILLED. Saves the time of the remaining covering
+   * tests of killed mutants; the result then names only the first failure.
+   */
+  stopOnFirstFailure: boolean;
 }
 
 export type UserConfig = Partial<Omit<MlmtConfig, 'network' | 'test'>> & {
@@ -123,6 +129,7 @@ export const DEFAULT_CONFIG: MlmtConfig = {
   maxMutants: 0,
   keepSandboxes: false,
   requireGreenBaseline: false,
+  stopOnFirstFailure: false,
 };
 
 export interface ResolvedConfig extends MlmtConfig {
@@ -198,6 +205,7 @@ export function validateConfig(c: MlmtConfig): void {
   posInt('mutantTimeoutMs', 1000);
   posInt('maxMutants', 0);
   posInt('maxElementsPerSnapshot');
+  if (typeof c.stopOnFirstFailure !== 'boolean') errs.push(`stopOnFirstFailure must be true or false`);
   if (c.baselineWorkers !== undefined) posInt('baselineWorkers');
   if (!Array.isArray(c.layers) || !c.layers.length || c.layers.some((l) => !['dom', 'network', 'test'].includes(l))) {
     errs.push(`layers must be a non-empty subset of ["dom","network","test"] (got ${JSON.stringify(c.layers)})`);

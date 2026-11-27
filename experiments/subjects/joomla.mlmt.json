@@ -14,7 +14,8 @@
   "network": { "resourceTypes": ["xhr", "fetch", "document"], "endpointQuery": ["option", "view", "task"] },
   "test": { "maxSitesPerOperator": 5 },
   "testSelection": "covering",
-  "mutantTimeoutMs": 300000,
+  "mutantTimeoutMs": 1800000,
+  "stopOnFirstFailure": true,
   "playwrightArgs": ["--project=chromium"],
   "keepWebServer": false,
   "reporters": ["json", "html", "console"]
