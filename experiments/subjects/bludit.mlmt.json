@@ -1,0 +1,21 @@
+{
+  "$schema": "../../docs/config.schema.json",
+  "app": "Bludit",
+  "projectRoot": "bludit",
+  "playwrightConfig": "playwright.config.ts",
+  "testDir": "tests",
+  "outputDir": "../../results/bludit",
+  "maxPwe": 8,
+  "workers": 4,
+  "operatorSet": "thesis",
+  "layers": ["dom", "network", "test"],
+  "pageKeyQuery": "all",
+  "pageKeyNormalize": [["localhost:83[0-9][0-9]", "localhost:8380"]],
+  "network": { "resourceTypes": ["xhr", "fetch", "document"] },
+  "test": { "maxSitesPerOperator": 5 },
+  "testSelection": "covering",
+  "mutantTimeoutMs": 300000,
+  "playwrightArgs": ["--project=chromium"],
+  "keepWebServer": false,
+  "reporters": ["json", "html", "console"]
+}
