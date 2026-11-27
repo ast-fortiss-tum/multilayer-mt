@@ -1,0 +1,25 @@
+<?php return array (
+  'parameters' => 
+  array (
+    'database_host' => 'some-mysql',
+    'database_port' => '',
+    'database_name' => 'prestashop',
+    'database_user' => 'root',
+    'database_password' => 'admin',
+    'database_prefix' => 'ps_',
+    'database_engine' => 'InnoDB',
+    'mailer_transport' => 'smtp',
+    'mailer_host' => '127.0.0.1',
+    'mailer_user' => NULL,
+    'mailer_password' => NULL,
+    'secret' => 'rK1gsrsIknZVJMr4DWAngrnNernfYV9zJgzWaPr01OB4dEt8VeQTdFEq2tzOEnhn',
+    'ps_caching' => 'CacheMemcache',
+    'ps_cache_enable' => false,
+    'ps_creation_date' => '2026-11-27',
+    'locale' => 'en-US',
+    'use_debug_toolbar' => true,
+    'cookie_key' => '7sjSp6EDS1RCnkiViU7tQ7XTSSvAfckCsytGsYxHX4tRZRQbg39Sx1H78d3omfYe',
+    'cookie_iv' => 'TjrVNF6HpnmisNR3Fbj7GakgjFuDZjAK',
+    'new_cookie_key' => 'def000001f98e454d2dd99cb70d54e0b1408b9582083a085a63274cb373b6b55dc54780f2260499a9f2eab0862629e31e6012972457a4c628a10151c6e2c1da26c1236a8',
+  ),
+);

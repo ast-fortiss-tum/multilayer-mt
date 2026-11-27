@@ -1,0 +1,23 @@
+# BEWT's deployment for PrestaShop 1.7.8.5 (README: mysql:5.7 as `some-mysql`
+# + prestashop/prestashop:1.7.8.5 with DB_SERVER=some-mysql) as a compose
+# project per slot (mlmt-prestashop-<slot>), port 8480+slot.
+name: mlmt-prestashop-${SLOT:-0}
+services:
+  some-mysql:
+    image: mysql:5.7
+    environment:
+      - MYSQL_ROOT_PASSWORD=admin
+    # Speed for the per-test restores (tests/support/prestashop.ts): the data
+    # directory lives in memory and InnoDB does not sync to disk. The database
+    # is re-created from a snapshot before every test anyway.
+    tmpfs:
+      - /var/lib/mysql
+    command: --innodb-flush-log-at-trx-commit=0 --innodb-doublewrite=0 --sync-binlog=0 --skip-log-bin
+  prestashop:
+    image: prestashop/prestashop:1.7.8.5
+    environment:
+      - DB_SERVER=some-mysql
+    ports:
+      - "${PORT:-8480}:80"
+    depends_on:
+      - some-mysql
