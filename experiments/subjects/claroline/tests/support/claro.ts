@@ -12,6 +12,7 @@
  * instruments only the test's `context`/`page` fixtures, so setup traffic is
  * neither recorded nor mutated.
  */
+import { execFileSync } from 'child_process';
 import { randomBytes } from 'crypto';
 import { test as base, Browser, BrowserContext, Page, expect } from '@playwright/test';
 
@@ -273,6 +274,7 @@ export class Setup {
   async cleanup(): Promise<void> {
     await this.deleteCourses(this.created.courses);
     await this.deleteUsers(this.created.users);
+    purgeUsers(this.created.users);
   }
 
   /** Delete users by username (best effort; keeps the user list short). */
@@ -303,6 +305,28 @@ export class Setup {
         /* ignore */
       }
     }
+  }
+}
+
+/**
+ * Remove tracked users that the UI could not delete, directly in the
+ * database (outside the browser: neither traced nor mutated). The admin user
+ * list does not offer "Delete" for platform administrators (created by
+ * AddMultipleUsers), so without this they pile up over repeated runs, push the
+ * new users off the first page of the user list and make AddMultipleUsers
+ * fail with no mutation.
+ */
+export function purgeUsers(usernames: string[]): void {
+  const names = usernames.filter((u) => /^[A-Za-z0-9_.-]+$/.test(u));
+  if (!names.length) return;
+  const list = names.map((u) => `'${u}'`).join(',');
+  const sql =
+    `DELETE p FROM cl_user_property p JOIN cl_user u ON u.user_id = p.userId WHERE u.username IN (${list}); ` +
+    `DELETE FROM cl_user WHERE username IN (${list});`;
+  try {
+    execFileSync('docker', ['exec', 'mlmt-claroline', 'mysql', '-uroot', '-proot', 'claroline', '-e', sql], { stdio: 'ignore' });
+  } catch {
+    /* best effort */
   }
 }
 

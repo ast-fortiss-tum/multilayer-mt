@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 // Start the application first: ./docker/setup.sh
 export default defineConfig({
   testDir: './tests',
+  // purge leftover users before each run (one run per mutant)
+  globalSetup: './global-setup.ts',
   outputDir: './test-results',
   timeout: 120_000,
   expect: { timeout: 15_000 },
