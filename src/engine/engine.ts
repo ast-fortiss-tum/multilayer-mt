@@ -16,6 +16,7 @@ import { classify, countBy, countResults, gapCategory, isFailure, perLayer } fro
 import { runPlaywright, testKey } from './executor';
 import { generateMutants, readTestSources } from './generator';
 import { createSandbox, removeSandbox, Sandbox } from './sandbox';
+import { mergeCoverage, type ScriptCoverage } from '../runtime/coverage';
 
 export const VERSION: string = require('../../../package.json').version;
 
@@ -172,6 +173,37 @@ export class MutationEngine extends EventEmitter {
     rmrf(path.join(this.cfg.abs.sandboxDir, this.runId));
     const dir = this.cfg.abs.sandboxDir;
     if (fs.existsSync(dir) && fs.readdirSync(dir).length === 0) rmrf(dir);
+  }
+
+  /* ------------------------------------------ JS coverage (baseline) */
+
+  /**
+   * Run the suite once without mutation and record Chromium's JavaScript
+   * coverage (MLMT_MODE=coverage), merged over all tests, to
+   * <outputDir>/coverage.json. A baseline to compare the mutation score with.
+   */
+  async coverage(signal?: AbortSignal): Promise<{ file: string; passed: number; failed: number; scripts: number; coveredBytes: number; totalBytes: number }> {
+    const sandbox = this.base();
+    const rawDir = path.join(this.cfg.abs.outputDir, 'coverage-raw');
+    rmrf(rawDir);
+    ensureDir(rawDir);
+    this.logger.info('coverage run (no mutation)...');
+    const run = await runPlaywright(this.cfg, {
+      sandbox, files: [], env: { MLMT_MODE: 'coverage', MLMT_OUT_DIR: rawDir }, workers: this.cfg.baselineWorkers ?? this.cfg.workers,
+      timeoutMs: this.cfg.mutantTimeoutMs * 4, runId: `${this.runId}-coverage`, signal, logger: this.logger,
+    });
+    if (signal?.aborted) throw new AbortError();
+    if (!run.reportFound) throw new Error(`coverage run produced no report:\n${run.stderr}`);
+    const perTest = fs.readdirSync(rawDir).filter((f) => f.startsWith('coverage-')).map((f) => readJson<{ test: string; file: string; status: string; scripts: ScriptCoverage[] }>(path.join(rawDir, f)));
+    const scripts = mergeCoverage(perTest.map((t) => t.scripts));
+    const passed = run.tests.filter((t) => t.status === 'expected').length;
+    const failed = run.tests.filter((t) => isFailure(t)).length;
+    const coveredBytes = scripts.reduce((n, s) => n + s.covered.reduce((m, [a, b]) => m + b - a, 0), 0);
+    const totalBytes = scripts.reduce((n, s) => n + s.length, 0);
+    const file = path.join(this.cfg.abs.outputDir, 'coverage.json');
+    writeJson(file, { app: this.cfg.app, passed, failed, tests: perTest.map((t) => ({ file: t.file, test: t.test, status: t.status })), scripts });
+    this.logger.info(`coverage: ${passed} passed, ${failed} failed; ${scripts.length} scripts, ${coveredBytes}/${totalBytes} bytes covered`);
+    return { file, passed, failed, scripts: scripts.length, coveredBytes, totalBytes };
   }
 
   /* --------------------------------------------- step 1: trace + baseline */

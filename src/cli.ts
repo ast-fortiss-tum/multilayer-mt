@@ -19,6 +19,7 @@ Usage: mlmt <command> [options]
 Pipeline commands (use the config, see "mlmt init"):
   run                       trace -> PWE -> generate -> execute -> report
   trace                     baseline + trace run (writes <outputDir>/trace.json)
+  coverage                  unmutated run with Chromium JS coverage (writes <outputDir>/coverage.json)
   pwe                       print the PWE ranking computed from the trace
   generate                  write mutant descriptors without executing them
 
@@ -216,6 +217,20 @@ async function main(argv: string[]): Promise<number> {
         await engine.startServer();
         const trace = await engine.trace();
         out({ file: engine.paths.trace, tests: trace.tests.length, baseline: trace.baseline }, `trace written to ${engine.paths.trace}`);
+      } finally {
+        engine.cleanup();
+        engine.stopServer();
+      }
+      return EXIT.OK;
+    }
+
+    case 'coverage': {
+      const engine = new MutationEngine(await loadCfg(), { logger });
+      try {
+        await engine.init();
+        await engine.startServer();
+        const r = await engine.coverage();
+        out(r, `coverage written to ${r.file} (${r.passed} passed, ${r.failed} failed; ${r.coveredBytes}/${r.totalBytes} bytes in ${r.scripts} scripts)`);
       } finally {
         engine.cleanup();
         engine.stopServer();

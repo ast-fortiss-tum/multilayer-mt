@@ -15,12 +15,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createRequire } from 'module';
-import type { BrowserContext, TestInfo } from '@playwright/test';
+import type { BrowserContext, Page, TestInfo } from '@playwright/test';
 import { registry } from '../operators/registry';
 import type { MutantDescriptor } from '../types';
 import type { KeyNormalizer, PageKeyQuery } from '../util/pageKey';
 import { hash32 } from '../util/random';
 import { applyMutant, attachRecorder } from './instrument';
+import { attachCoverage, type CoverageHandle } from './coverage';
 
 const projectRoot = process.env.MLMT_PROJECT_ROOT || process.cwd();
 const projectRequire = createRequire(path.join(projectRoot, 'package.json'));
@@ -53,6 +54,8 @@ function outFile(prefix: string, testInfo: TestInfo): string {
   return path.join(OUT_DIR, `${prefix}-${id.toString(16)}-${testInfo.workerIndex}.json`);
 }
 
+const coverageOf = new WeakMap<BrowserContext, CoverageHandle>();
+
 async function setup(context: BrowserContext, testInfo: TestInfo): Promise<(() => Promise<void>) | null> {
   if (!OUT_DIR) return null;
   if (MODE === 'trace') {
@@ -61,6 +64,15 @@ async function setup(context: BrowserContext, testInfo: TestInfo): Promise<(() =
       const trace = await rec.stop({ testFile: relTestFile(testInfo), testTitle: testInfo.titlePath.slice(1).join(' > '), status: testInfo.status || 'unknown' });
       fs.mkdirSync(OUT_DIR, { recursive: true });
       fs.writeFileSync(outFile('trace', testInfo), JSON.stringify(trace));
+    };
+  }
+  if (MODE === 'coverage') {
+    const cov = await attachCoverage(context, PAGE_KEY_NORMALIZE);
+    coverageOf.set(context, cov);
+    return async () => {
+      const scripts = await cov.stop();
+      fs.mkdirSync(OUT_DIR, { recursive: true });
+      fs.writeFileSync(outFile('coverage', testInfo), JSON.stringify({ test: testInfo.titlePath.slice(1).join(' > '), file: relTestFile(testInfo), status: testInfo.status || 'unknown', scripts }));
     };
   }
   if (MODE === 'mutant' && mutant && mutant.layer !== 'test') {
@@ -78,6 +90,13 @@ async function setup(context: BrowserContext, testInfo: TestInfo): Promise<(() =
 }
 
 const test = pw.test.extend({
+  // coverage mode: collect the test's page before Playwright's page fixture closes it
+  page: async ({ page }: { page: Page }, use: (p: Page) => Promise<void>) => {
+    const cov = coverageOf.get(page.context());
+    if (cov) await cov.ready(page);
+    await use(page);
+    if (cov) await cov.collect(page);
+  },
   context: async ({ context }: { context: BrowserContext }, use: (c: BrowserContext) => Promise<void>, testInfo: TestInfo) => {
     const finish = await setup(context, testInfo);
     await use(context);
