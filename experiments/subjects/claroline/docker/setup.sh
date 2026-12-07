@@ -20,6 +20,11 @@ fi
 for i in $(seq 1 60); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
   if [[ "$code" == 200 ]]; then echo "ready: $URL (admin / n0tl34k3dy3t)"; exit 0; fi
+  # a container that was killed (docker stop timeout) keeps a stale apache2.pid,
+  # and Apache then refuses to start ("httpd already running")
+  if [[ $i == 15 || $i == 40 ]]; then
+    docker exec "$NAME" sh -c 'rm -f /var/run/apache2/apache2.pid; service apache2 start' >/dev/null 2>&1 || true
+  fi
   sleep 2
 done
 echo "Claroline did not come up" >&2; exit 1
