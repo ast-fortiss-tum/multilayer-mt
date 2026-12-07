@@ -1,21 +1,30 @@
 import { execFileSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
 
 /**
- * Before every Playwright run (one per mutant): delete all users except the
- * admin directly in the database. The per-test cleanup (tests/support/claro.ts)
- * does not run for tests that are interrupted, e.g. when --max-failures stops
- * the run at a mutant's first failing test, so users leak across runs; once
- * the admin user list overflows its first page, AddMultipleUsers (test 13)
- * fails with no mutation. BEWT restarts from the same database for each run.
+ * Before every Playwright run (one per mutant): restore the pristine Claroline
+ * database (docker/snapshot/claroline.sql, dumped from a fresh container of
+ * BEWT's image: only the admin user, no courses). The per-test cleanup
+ * (tests/support/claro.ts) does not run for tests that are interrupted, e.g.
+ * when --max-failures stops the run at a mutant's first failing test, so users
+ * and courses leak across runs and make unmutated tests fail: leftover users
+ * push new ones off the first page of the user list (AddMultipleUsers),
+ * leftover password-protected courses come first in the course search
+ * (EnrolUser). BEWT restarts from the same database for each run.
+ *
+ * The snapshot is looked up next to this file and in the claroline subject
+ * (the suite variants share it).
  */
 export default function globalSetup(): void {
-  const sql =
-    "DELETE p FROM cl_user_property p JOIN cl_user u ON u.user_id = p.userId WHERE u.username <> 'admin'; " +
-    "DELETE r FROM cl_rel_course_user r LEFT JOIN cl_user u ON u.user_id = r.user_id WHERE u.username IS NULL OR u.username <> 'admin'; " +
-    "DELETE FROM cl_user WHERE username <> 'admin';";
-  try {
-    execFileSync('docker', ['exec', 'mlmt-claroline', 'mysql', '-uroot', '-proot', 'claroline', '-e', sql], { stdio: 'ignore' });
-  } catch {
-    /* best effort: the database is checked by the gate runs */
-  }
+  const candidates = [
+    path.join(__dirname, 'docker', 'snapshot', 'claroline.sql'),
+    path.join(__dirname, '..', '..', 'claroline', 'docker', 'snapshot', 'claroline.sql'),
+  ];
+  const dump = candidates.find((f) => fs.existsSync(f));
+  if (!dump) throw new Error(`Claroline snapshot not found: ${candidates.join(', ')}`);
+  execFileSync('docker', ['exec', '-i', 'mlmt-claroline', 'mysql', '-uroot', '-proot'], {
+    input: fs.readFileSync(dump),
+    stdio: ['pipe', 'ignore', 'ignore'],
+  });
 }
