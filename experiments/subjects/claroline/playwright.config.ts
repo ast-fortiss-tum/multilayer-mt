@@ -12,7 +12,8 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: process.env.CLARO_URL || 'http://localhost:3000/claroline11110/',
+    // slot k of a MultilayerMT run uses instance k (docker/setup.sh, tests/support/claro.ts)
+    baseURL: process.env.CLARO_URL || `http://localhost:${3000 + Number(process.env.MLMT_SLOT ?? 0)}/claroline11110/`,
     locale: 'en-US',
     actionTimeout: 30_000,
     navigationTimeout: 30_000,

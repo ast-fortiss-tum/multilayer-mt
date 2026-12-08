@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../docs/config.schema.json",
+  "app": "Claroline (asserts-100)",
+  "projectRoot": "asserts-100",
+  "playwrightConfig": "playwright.config.ts",
+  "testDir": "tests",
+  "outputDir": "../../../results/claroline-variants/asserts-100",
+  "maxPwe": 4,
+  "workers": 4,
+  "operatorSet": "thesis",
+  "layers": ["dom", "network", "test"],
+  "pageKeyQuery": "all",
+  "pageKeyNormalize": [["localhost:300[0-9]", "localhost:3000"], ["[Qq]9[0-9a-fA-F]{8}", "Q9#"], ["(user_id|userId)=[0-9]+", "$1=#"]],
+  "network": { "resourceTypes": ["xhr", "fetch", "document"], "endpointQuery": ["cmd"] },
+  "test": { "maxSitesPerOperator": 5 },
+  "testSelection": "covering",
+  "mutantTimeoutMs": 900000,
+  "stopOnFirstFailure": true,
+  "playwrightArgs": ["--project=chromium"],
+  "keepWebServer": false,
+  "reporters": ["json", "html", "console"]
+}

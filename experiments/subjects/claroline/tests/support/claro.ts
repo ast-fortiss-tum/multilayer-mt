@@ -16,6 +16,17 @@ import { execFileSync } from 'child_process';
 import { randomBytes } from 'crypto';
 import { test as base, Browser, BrowserContext, Page, expect } from '@playwright/test';
 
+/**
+ * Instance of this run: MultilayerMT runs several mutants at once and gives
+ * each pool slot its own Claroline (`MLMT_SLOT`; docker/setup.sh: slot k is
+ * http://localhost:(3000+k)/claroline11110/, container mlmt-claroline for
+ * slot 0 and mlmt-claroline-k otherwise). A plain `npx playwright test` uses
+ * slot 0 for all its workers.
+ */
+export const SLOT = Number(process.env.MLMT_SLOT ?? 0);
+export const CONTAINER = SLOT === 0 ? 'mlmt-claroline' : `mlmt-claroline-${SLOT}`;
+export const CLARO_URL = process.env.CLARO_URL || `http://localhost:${3000 + SLOT}/claroline11110/`;
+
 export const ADMIN = 'admin';
 export const PASSWORD = 'n0tl34k3dy3t';
 /** BEWT's BaseTest opens this page first (it redirects to the platform home). */
@@ -82,7 +93,7 @@ export class Setup {
   }
 
   static async open(browser: Browser): Promise<Setup> {
-    const ctx = await browser.newContext({ baseURL: process.env.CLARO_URL || 'http://localhost:3000/claroline11110/', viewport: { width: 1920, height: 1080 } });
+    const ctx = await browser.newContext({ baseURL: CLARO_URL, viewport: { width: 1920, height: 1080 } });
     const page = await ctx.newPage();
     page.on('dialog', (d) => void d.accept());
     return new Setup(ctx, page);
@@ -324,7 +335,7 @@ export function purgeUsers(usernames: string[]): void {
     `DELETE p FROM cl_user_property p JOIN cl_user u ON u.user_id = p.userId WHERE u.username IN (${list}); ` +
     `DELETE FROM cl_user WHERE username IN (${list});`;
   try {
-    execFileSync('docker', ['exec', 'mlmt-claroline', 'mysql', '-uroot', '-proot', 'claroline', '-e', sql], { stdio: 'ignore' });
+    execFileSync('docker', ['exec', CONTAINER, 'mysql', '-uroot', '-proot', 'claroline', '-e', sql], { stdio: 'ignore' });
   } catch {
     /* best effort */
   }

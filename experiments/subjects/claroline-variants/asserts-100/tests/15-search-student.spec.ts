@@ -1,0 +1,15 @@
+import { test, expect, login, uid, ADMIN } from './support/claro';
+
+// BEWT: Claroline_SearchStudentTest
+test('search student', async ({ page, setup }) => {
+  const name = `testuser1${uid()}`;
+  await setup.createUser({ lastname: name, firstname: name, username: name, role: 'student' });
+  await login(page, ADMIN);
+  await page.getByRole('link', { name: 'Platform administration', exact: true }).click();
+  await page.getByRole('link', { name: 'Advanced', exact: true }).first().click();
+  await page.locator('#lastName').fill(name);
+  await page.locator('#action').selectOption({ label: 'Student' });
+  await page.locator('input.claroButton').click();
+  // [asserts-100] assertion removed
+  await page.getByRole('link', { name: 'Logout', exact: true }).click();
+});
