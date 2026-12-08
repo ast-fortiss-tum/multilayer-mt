@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../docs/config.schema.json",
+  "app": "Joomla (asserts-50-tests-50)",
+  "projectRoot": "asserts-50-tests-50",
+  "playwrightConfig": "playwright.config.ts",
+  "testDir": "tests",
+  "outputDir": "../../../results/joomla-variants/asserts-50-tests-50",
+  "maxPwe": 4,
+  "workers": 4,
+  "operatorSet": "thesis",
+  "layers": ["dom", "network", "test"],
+  "pageKeyQuery": "all",
+  "pageKeyNormalize": [["localhost:85[0-9][0-9]", "localhost:8580"], ["[0-9a-f]{32}=1", "#=1"], ["(return)=[^&]*", "$1=#"]],
+  "network": { "resourceTypes": ["xhr", "fetch", "document"], "endpointQuery": ["option", "view", "task"] },
+  "test": { "maxSitesPerOperator": 5 },
+  "testSelection": "covering",
+  "mutantTimeoutMs": 1800000,
+  "stopOnFirstFailure": true,
+  "playwrightArgs": ["--project=chromium"],
+  "keepWebServer": false,
+  "reporters": ["json", "html", "console"]
+}
