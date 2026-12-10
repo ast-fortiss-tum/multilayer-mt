@@ -218,3 +218,206 @@ thesis's qualitative claims are tested as hypotheses: layer ordering (network > 
 > test script), the effect of the PWE limit, and the layer skip rates. Its absolute
 numbers are not used as targets. For the DOM layer, MAEWU's per-operator scores are
 the external reference.
+
+### Full study: all seven apps (November–December 2026)
+
+All mutants at PWE-4/8/16, unsampled, operator set `thesis`, 4 workers,
+`stopOnFirstFailure` (a mutant's run ends at its first failing test). The largest
+level ran in full and the smaller ones are nested subsets that reuse its results
+(`--resume`). Reports: `experiments/results/<app>/full-pwe{4,8,16}.json`; tables
+from `scripts/analyze-study.js` in `experiments/results/<app>/study-analysis.md`.
+Score = killed / executed (killed + survived).
+
+| App | PWE-4 | PWE-8 | PWE-16 | Thesis (Table 5.5) |
+|---|---|---|---|---|
+| Bludit | 35.6 (453 / 1,274) | 28.2 (523 / 1,854) | 17.6 (531 / 3,011) | 65.1 (28 / 43) |
+| Claroline | 35.0 (956 / 2,730) | 26.3 (1,075 / 4,091) | 16.3 (1,123 / 6,902) | 55.8 (149 / 267) |
+| Joomla | 31.2 (705 / 2,257) | 24.3 (813 / 3,352) | 16.8 (858 / 5,097) | 60.0 (307 / 512) |
+| Kanboard | 38.9 (437 / 1,122) | 38.6 (510 / 1,322) | 37.4 (543 / 1,451) | 59.0 (82 / 139) |
+| MantisBT | 31.4 (543 / 1,728) | 27.2 (626 / 2,299) | 20.8 (635 / 3,060) | 55.8 (149 / 267) |
+| MediaWiki | 31.1 (692 / 2,222) | 20.4 (743 / 3,644) | 11.7 (748 / 6,402) | 60.1 (271 / 451) |
+| PrestaShop | 24.4 (627 / 2,574) | 17.3 (667 / 3,866) | 11.3 (717 / 6,338) | 60.0 (372 / 620) |
+
+Per layer (network and test-script mutants do not depend on the PWE level):
+
+| App | DOM PWE-4 | DOM PWE-8 | DOM PWE-16 | Network | Network skipped | Test script |
+|---|---|---|---|---|---|---|
+| Bludit | 25.6 | 20.0 | 11.3 | 27.5 (19 / 69) | 140 / 209 | 58.9 (222 / 377) |
+| Claroline | 24.9 | 18.0 | 10.4 | 28.6 (59 / 206) | 333 / 539 | 63.0 (443 / 703) |
+| Joomla | 23.1 | 17.7 | 11.8 | 22.9 (22 / 96) | 245 / 341 | 55.6 (314 / 565) |
+| Kanboard | 31.7 | 32.9 | 31.9 | 35.4 (28 / 79) | 141 / 220 | 49.2 (220 / 447) |
+| MantisBT | 21.6 | 19.1 | 13.4 | 27.3 (24 / 88) | 229 / 319 | 49.2 (294 / 598) |
+| MediaWiki | 22.2 | 13.0 | 6.8 | 22.3 (60 / 269) | 419 / 704 | 63.0 (306 / 486) |
+| PrestaShop | 14.4 | 9.8 | 6.4 | 15.7 (25 / 159) | 248 / 407 | 64.1 (328 / 512) |
+
+The Claroline rows replace the November ones (39.2 / 33.5 / 26.6 %), which were
+measured with four mutants sharing one database (see "Problems found while running
+the study" below).
+
+Findings, against the thesis's claims:
+
+- **The scores are about half the thesis's.** The thesis reports 55.8–65.1 % for every
+  app (and its average row, 60.0 %, has exactly 60 % kills on 600 executed). We measure
+  24–39 % at PWE-4 and 11–37 % at PWE-16. Its "similar scores across applications"
+  (Sec. 5.5) are not replicated either: at PWE-16 our scores range from 11 to 37 %.
+- **Layer ordering.** The thesis reports network > DOM > test script. On every app the
+  test-script layer scores highest (49–64 %). Network is above DOM at PWE-4 on six
+  apps, but the margin is small (0–6 points) and most network mutants are skipped.
+  The ordering is not replicated.
+- **PWE limit.** The score falls as the limit grows, because the added mutants target
+  lower-ranked elements that the tests rarely reach or check. Kill rate of the DOM
+  mutants each level adds:
+
+  | App | Added at PWE-8 | Added at PWE-16 |
+  |---|---|---|
+  | Bludit | 12.1 (70 / 580) | 0.7 (8 / 1,157) |
+  | Claroline | 8.7 (119 / 1,361) | 1.7 (48 / 2,811) |
+  | Joomla | 9.9 (108 / 1,095) | 2.6 (45 / 1,745) |
+  | Kanboard | 36.5 (73 / 200) | 25.6 (33 / 129) |
+  | MantisBT | 14.5 (83 / 571) | 1.2 (9 / 761) |
+  | MediaWiki | 3.6 (51 / 1,422) | 0.2 (5 / 2,758) |
+  | PrestaShop | 3.1 (40 / 1,292) | 2.0 (50 / 2,472) |
+
+  Kanboard is the exception: its pages are small, so higher levels add few mutants
+  and those are still on elements the tests use. Elsewhere PWE-16 roughly doubles the
+  cost for almost no kills. A score is only meaningful together with its PWE level.
+- **Skips.** 60–72 % of network mutants are skipped. All seven apps render their pages
+  on the server, so the payload operators (field drop, rename, add, type change,
+  invalid enum) seldom find JSON to change. The network layer can do less on
+  server-rendered apps than on apps backed by a JSON API.
+
+DOM families shared with MAEWU, at PWE-4 (the top-ranked elements, closest to MAEWU's
+manually chosen mutation targets). MAEWU's score is killed / non-equivalent; ours is
+killed / executed without equivalence analysis, so ours is a lower bound.
+
+| Family | MAEWU | MediaWiki | Claroline |
+|---|---|---|---|
+| AAM | 0.0 (0 / 4) | 4.4 (2 / 45) | 16.3 (8 / 49) |
+| AMM | 41.7 (5 / 12) | 28.8 (17 / 59) | 36.8 (35 / 95) |
+| CDM | 17.6 (3 / 17) | 26.6 (62 / 233) | 46.2 (96 / 208) |
+| EHDM | 0.0 (0 / 2) | 3.4 (3 / 87) | 3.4 (4 / 118) |
+| SVM | 22.9 (8 / 35) | 36.6 (134 / 366) | 45.5 (222 / 488) |
+| TIM | 3.3 (1 / 30) | 5.1 (12 / 234) | 2.6 (7 / 265) |
+| All DOM | 20.1 (56 / 278) | 22.2 (326 / 1,467) | 24.9 (454 / 1,821) |
+
+The overall DOM scores of both apps match MAEWU's, and so does the ranking of the
+families: content and visibility changes are caught, event-handler removal and tree
+insertion almost never. MAEWU pools six apps, so a per-app comparison is not possible
+from its paper.
+
+### Discrimination experiment: does the score rank suites of known quality?
+
+The thesis never checks that its mutation score measures suite quality. We test it
+directly. `scripts/make-suite-variants.js` (seed 42) builds four weaker versions of
+each app's suite:
+
+| Version | Change |
+|---|---|
+| `asserts-50` | half of the assertions removed (replaced by a comment) |
+| `asserts-100` | all assertions removed |
+| `tests-50` | half of the tests skipped (`test.skip`) |
+| `asserts-50-tests-50` | both, with the same choices as above |
+
+Their quality order is known by construction: full > asserts-50 > asserts-100,
+full > tests-50 > asserts-50-tests-50, and asserts-50 > asserts-50-tests-50, giving
+seven ordered pairs. Each version runs all PWE-4 mutants with the full suite's trace,
+after passing 2 clean runs in a row on the unmutated app. The comparison set is
+the DOM + network mutants the full suite executed. Test-script mutants are left out
+because each version has its own. Pairs are compared with McNemar's exact test on the
+mutants killed by only one of the two. Reports: `experiments/results/<app>-variants/discrimination.md`
+(`scripts/analyze-discrimination.js`).
+
+DOM + network score (%) per version:
+
+| App | full | asserts-50 | asserts-100 | tests-50 | asserts-50-tests-50 | Ordered pairs | Significant (p < 0.05) |
+|---|---|---|---|---|---|---|---|
+| Bludit | 25.8 | 22.9 | 21.3 | 12.3 | 11.7 | 7 / 7 | 6 |
+| Claroline | 25.3 | 24.4 | 22.5 | 14.9 | 14.5 | 7 / 7 | 7 |
+| Joomla | 23.1 | *running* | *pending* | 13.9 | 13.7 | 3 / 3 so far | 2 |
+| Kanboard | 32.1 | 31.3 | 29.9 | 18.2 | 17.8 | 7 / 7 | 4 |
+| MantisBT | 22.0 | 21.6 | 20.3 | 15.8 | 15.5 | 7 / 7 | 5 |
+| MediaWiki | 22.2 | 21.0 | 18.8 | 12.9 | 12.6 | 7 / 7 | 7 |
+| PrestaShop | 14.5 | 12.9 | 12.1 | 8.9 | 8.2 | 7 / 7 | 7 |
+
+- **The score ranks every ordered pair correctly** on all six finished apps (42 / 42).
+  36 of the 42 differences are significant. The non-significant ones are the
+  pairs with the smallest change, where only a few mutants differ: full vs
+  asserts-50 (Kanboard, MantisBT), asserts-50 vs asserts-100 (Kanboard), and
+  tests-50 vs asserts-50-tests-50 (Bludit, Kanboard, MantisBT, Joomla).
+- **Mutants killed only by the weaker version are rare.** Per pair, Claroline has
+  none, MediaWiki at most 1, MantisBT 3, Bludit 3, PrestaShop 6 and Kanboard 8, against
+  tens to hundreds killed only by the stronger version. Joomla's tests-50 vs
+  asserts-50-tests-50 is the exception (16 vs 13): there the two versions differ by a
+  few assertions and flaky tests dominate.
+- **Skipping tests costs far more than removing assertions.** tests-50 loses 6–14
+  points; asserts-100, with every assertion gone, only 2–5. Most kills do not come
+  from assertions: a mutated page makes a later action fail (a locator times out, a
+  click hits the wrong element), so Playwright's actionability checks act as implicit
+  assertions. Removing explicit assertions mostly loses kills on the last steps of a
+  test, after which no action follows.
+
+### Coverage baseline: does JavaScript coverage rank the same suites?
+
+The usual cheap alternative to mutation testing is code coverage. These apps are
+server-rendered PHP, so server code coverage is out of reach of a browser-side tool;
+`mlmt coverage` measures the client-side JavaScript the suite executes (Chromium
+block coverage over CDP, every page of the context, merged per script). Each version
+ran 5 times. Coverage "separates" a pair when the stronger version's minimum is
+above the weaker version's maximum. Reports: `experiments/results/<app>-variants/coverage.md`
+(`scripts/analyze-coverage.js`).
+
+| App | Byte coverage, full (%) | Pairs separated (bytes) | Pairs separated (functions) | Pairs ranked by the mutation score |
+|---|---|---|---|---|
+| Bludit | 40.4 | 2 / 7 | 0 / 7 | 7 / 7 |
+| Claroline | 43.3 | 3 / 7 | 3 / 7 | 7 / 7 |
+| Joomla | 45.3 | 2 / 3 so far | 2 / 3 so far | 3 / 3 so far |
+| Kanboard | 32.8 | 4 / 7 | 3 / 7 | 7 / 7 |
+| MantisBT | 53.2 | 0 / 7 | 0 / 7 | 7 / 7 |
+| MediaWiki | 38.1 | 4 / 7 | 4 / 7 | 7 / 7 |
+| PrestaShop | 20.5 | 3 / 7 | 3 / 7 | 7 / 7 |
+
+Coverage separates 16 of the 42 pairs on the six finished apps (bytes), against 42 for
+the mutation score. It does not react to removed assertions (on MantisBT asserts-50
+and asserts-100 even cover slightly more than the full suite), and on Bludit and
+MantisBT not even to half of the tests being skipped, because the remaining tests load
+the same scripts. Where it does separate pairs, the gaps follow the tests that were
+skipped. On MediaWiki coverage varies a lot between runs (full: 36.4–41.8 %), because
+assertions also wait for lazily loaded JavaScript; without them the test moves on
+before the scripts run. This is the main argument for the mutation score in this study:
+on suites whose quality order is known, it ranks them correctly, and coverage mostly
+does not.
+
+### Problems found while running the study
+
+These are about running the suites, not about the operators. Each one changed results
+and is fixed in the subjects.
+
+- **Concurrent mutants must not share an app instance.** MultilayerMT runs `workers`
+  mutants at once and gives each pool slot `MLMT_SLOT`. The other subjects start one
+  instance per slot, but Claroline had one container, so four mutant runs shared one
+  database. Users and courses created by one run made another's unmutated tests fail.
+  Once a database restore was added before each run (next item), one run could even
+  wipe the tables under another (`Table 'claroline.cl_user' doesn't exist`).
+  As a result, asserts-50 scored 35.5 %, above the full suite. All earlier Claroline
+  numbers, including the November full study, were measured this way.
+  `experiments/subjects/claroline/docker/setup.sh` now starts one instance per slot
+  (ports 3000 + slot). Each instance's `rootWeb` is set to its own URL, and
+  `pageKeyNormalize` maps ports 3000–3009 to 3000 so that mutants still match the
+  trace. Effect on Claroline's full suite: 39.2 / 33.5 / 26.6 % → 35.0 / 26.3 / 16.3 %
+  (PWE-4/8/16). Old runs are kept in `experiments/results/claroline/runs-shared-db/`.
+- **Interrupted tests leak data.** With `stopOnFirstFailure` Playwright stops the run
+  at the first failing test (`--max-failures=1`) and skips the cleanup of the tests
+  still running. On Claroline the leftover users pushed new ones off the first page
+  of the user list (AddMultipleUsers) and leftover password-protected courses came
+  first in the course search (EnrolUser). Claroline's `global-setup.ts` now restores a
+  pristine database dump (`docker/snapshot/claroline.sql`) before every run. This is
+  what BEWT does: it restarts each run from the same database.
+- **Some assertions synchronise the test.** In Joomla tests 17–19, an
+  `await expect(async () => {...}).toPass()` block waits for a modal to be ready.
+  The variant generator removed these blocks as assertions, and the unmutated
+  asserts-50 and asserts-100 suites then failed their gates. They are restored in those
+  suites and recorded in `variants.json` (`kept`, `note`). `--keep file:line` protects
+  such statements when generating variants.
+- **A killed Claroline container leaves a stale `apache2.pid`**, after which Apache
+  refuses to start ("httpd already running"). `setup.sh` removes it if the app does not
+  answer, and containers are stopped with a 60 s timeout.
