@@ -160,7 +160,7 @@ do not.
 ## Replication vs. thesis results (Chapter 5)
 
 The thesis PDF is in [`thesis-gozutok-2025.pdf`](thesis-gozutok-2025.pdf) and the
-MAEWU paper (Yandrapally & Mesbah, ICST 2021) in [`maewu.pdf`](maewu.pdf).
+MAEWU paper (Yandrapally & Mesbah, ICSME 2021) in [`maewu.pdf`](maewu.pdf).
 The thesis's numbers cannot serve as targets to reproduce. They are inconsistent with
 each other and were measured on suites that were never published.
 
@@ -333,22 +333,23 @@ DOM + network score (%) per version:
 |---|---|---|---|---|---|---|---|
 | Bludit | 25.8 | 22.9 | 21.3 | 12.3 | 11.7 | 7 / 7 | 6 |
 | Claroline | 25.3 | 24.4 | 22.5 | 14.9 | 14.5 | 7 / 7 | 7 |
-| Joomla | 23.1 | *running* | *pending* | 13.9 | 13.7 | 3 / 3 so far | 2 |
+| Joomla | 23.1 | 20.3 | 19.4 | 13.9 | 13.7 | 7 / 7 | 6 |
 | Kanboard | 32.1 | 31.3 | 29.9 | 18.2 | 17.8 | 7 / 7 | 4 |
 | MantisBT | 22.0 | 21.6 | 20.3 | 15.8 | 15.5 | 7 / 7 | 5 |
 | MediaWiki | 22.2 | 21.0 | 18.8 | 12.9 | 12.6 | 7 / 7 | 7 |
 | PrestaShop | 14.5 | 12.9 | 12.1 | 8.9 | 8.2 | 7 / 7 | 7 |
 
-- **The score ranks every ordered pair correctly** on all six finished apps (42 / 42).
-  36 of the 42 differences are significant. The non-significant ones are the
+- **The score ranks every ordered pair correctly** on all seven apps (49 / 49).
+  42 of the 49 differences are significant. The non-significant ones are the
   pairs with the smallest change, where only a few mutants differ: full vs
   asserts-50 (Kanboard, MantisBT), asserts-50 vs asserts-100 (Kanboard), and
   tests-50 vs asserts-50-tests-50 (Bludit, Kanboard, MantisBT, Joomla).
 - **Mutants killed only by the weaker version are rare.** Per pair, Claroline has
   none, MediaWiki at most 1, MantisBT 3, Bludit 3, PrestaShop 6 and Kanboard 8, against
-  tens to hundreds killed only by the stronger version. Joomla's tests-50 vs
-  asserts-50-tests-50 is the exception (16 vs 13): there the two versions differ by a
-  few assertions and flaky tests dominate.
+  tens to hundreds killed only by the stronger version. Joomla is the exception, in
+  two pairs that differ by a few assertions: asserts-50 vs asserts-100 (29 vs 14,
+  still significant, p = 0.032) and tests-50 vs asserts-50-tests-50 (16 vs 13,
+  p = 0.711). There flaky tests are of the same order as the weakening.
 - **Skipping tests costs far more than removing assertions.** tests-50 loses 6–14
   points; asserts-100, with every assertion gone, only 2–5. Most kills do not come
   from assertions: a mutated page makes a later action fail (a locator times out, a
@@ -359,8 +360,8 @@ DOM + network score (%) per version:
 ### Coverage baseline: does JavaScript coverage rank the same suites?
 
 The usual cheap alternative to mutation testing is code coverage. These apps are
-server-rendered PHP, so server code coverage is out of reach of a browser-side tool;
-`mlmt coverage` measures the client-side JavaScript the suite executes (Chromium
+server-rendered PHP, so server code coverage is out of reach of a browser-side tool
+(see the next section for PHP coverage); `mlmt coverage` measures the client-side JavaScript the suite executes (Chromium
 block coverage over CDP, every page of the context, merged per script). Each version
 ran 5 times. Coverage "separates" a pair when the stronger version's minimum is
 above the weaker version's maximum. Reports: `experiments/results/<app>-variants/coverage.md`
@@ -370,14 +371,14 @@ above the weaker version's maximum. Reports: `experiments/results/<app>-variants
 |---|---|---|---|---|
 | Bludit | 40.4 | 2 / 7 | 0 / 7 | 7 / 7 |
 | Claroline | 43.3 | 3 / 7 | 3 / 7 | 7 / 7 |
-| Joomla | 45.3 | 2 / 3 so far | 2 / 3 so far | 3 / 3 so far |
+| Joomla | 45.3 | 3 / 7 | 3 / 7 | 7 / 7 |
 | Kanboard | 32.8 | 4 / 7 | 3 / 7 | 7 / 7 |
 | MantisBT | 53.2 | 0 / 7 | 0 / 7 | 7 / 7 |
 | MediaWiki | 38.1 | 4 / 7 | 4 / 7 | 7 / 7 |
 | PrestaShop | 20.5 | 3 / 7 | 3 / 7 | 7 / 7 |
 
-Coverage separates 16 of the 42 pairs on the six finished apps (bytes), against 42 for
-the mutation score. It does not react to removed assertions (on MantisBT asserts-50
+Coverage separates 19 of the 49 pairs (bytes; 16 by functions), against 49 for the
+mutation score. It does not react to removed assertions (on MantisBT asserts-50
 and asserts-100 even cover slightly more than the full suite), and on Bludit and
 MantisBT not even to half of the tests being skipped, because the remaining tests load
 the same scripts. Where it does separate pairs, the gaps follow the tests that were
@@ -386,6 +387,49 @@ assertions also wait for lazily loaded JavaScript; without them the test moves o
 before the scripts run. This is the main argument for the mutation score in this study:
 on suites whose quality order is known, it ranks them correctly, and coverage mostly
 does not.
+
+### Coverage baseline: server-side PHP coverage
+
+To check that the result is not an artefact of measuring only the browser side, we also
+measured PHP coverage with Xdebug, following crawlbench's recipe
+(`experiments/chains/php-coverage/`). `inject.sh` adds an `auto_prepend_file` recorder
+(`mlmt_prepend.php`) to the running app containers. While a marker file exists, it writes
+the coverage of every request to its own JSON file. `php-cov.sh` runs each version
+5 times over the 4 pool slots (MediaWiki on its single instance), and `merge-compact.py`
+merges each run. The denominator is the union, over all runs of all versions of the app,
+of the executable lines of every loaded file, without vendor, cache and compiled-template
+directories. Xdebug: 2.5.5 (Claroline, PHP 5.5), 3.1.6 (Bludit, Kanboard, PrestaShop,
+MantisBT), 3.2.2 (MediaWiki), and the 3.2.0 that the Joomla image already ships. Each was
+built against the app image (`build-xdebug.sh`). Branch coverage (Xdebug branch check) is
+recorded only for Kanboard and MantisBT. Elsewhere it made requests about 7 times slower
+(Bludit: 20 → 150 ms), and timing-sensitive tests failed (8 of 25 on Bludit). Reports:
+`experiments/results/php-coverage/<app>/php-coverage.md` (`analyze-php-coverage.py`).
+
+| App | Line coverage, full (%) | Requests per run, full / asserts-100 | Pairs separated (lines) | Pairs separated (branches) |
+|---|---|---|---|---|
+| Bludit | 50.5 | 190 / 190 | 3 / 7 | – |
+| Claroline | 47.2 | 1,305 / 1,305 | 3 / 7 | – |
+| Joomla | 55.1 | 450 / 450 | 3 / 7 | – |
+| Kanboard | 50.4 | 234 / 222 | 6 / 7 | 6 / 7 |
+| MantisBT | 49.5 | 759 / 759 | 3 / 7 | 3 / 7 |
+| MediaWiki | 42.9 | 973 / 945 | 6 / 7 | – |
+| PrestaShop | 32.8 | 1,124 / 1,045 | 6 / 7 | – |
+
+PHP line coverage separates 30 of the 49 pairs. It separates all 21 pairs in which the
+weaker version skips tests. Of the 28 pairs that differ only in assertions, it separates
+9; the mutation score orders all 28, 21 of them significantly. Those 9 are on Kanboard,
+MediaWiki and PrestaShop, the three apps where removing assertions also removes requests:
+a Playwright assertion retries until the page is in the expected state, and without it the
+test moves on, or ends, before some requests are sent. On the other four apps, full,
+asserts-50 and asserts-100 send the same requests and cover the same lines to within
+0.01 points (Bludit 50.52 % for all three, at scores of 25.8 / 22.9 / 21.3 %). Branch
+coverage separates the same pairs as line coverage. Server-side coverage therefore does
+not measure the oracle either; it reacts to assertions only through their waiting.
+
+Notes: under recording, PrestaShop's `register employee` test failed in 2–3 of 5 runs
+per version, and MediaWiki's asserts-50 and asserts-100 had a few failures. These runs are
+kept. On Joomla, slot 3's database was unreachable in the first attempt (every test
+failed), so its 6 runs were redone on slots 0–2.
 
 ### Problems found while running the study
 

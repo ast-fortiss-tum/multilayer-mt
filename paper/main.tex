@@ -32,7 +32,7 @@ End-to-end (E2E) tests exercise a web application through its browser interface 
 
 We study this question with multilayer mutation analysis of Playwright suites, which injects faults into the rendered DOM, into the HTTP traffic between browser and server, and into the test scripts. On seven open-source web applications with 25 to 40 tests each, we executed more than 32{,}000 mutants at three levels of mutation scope. For every suite we then derived four weakened versions, removing half or all of the assertions, skipping half of the tests, or both, so that the quality order of the 35 versions is known by construction.
 
-The mutation score orders all 45 pairs of suite versions of known relative quality correctly, 38 of them with a statistically significant difference, and mutants killed only by the weaker version are rare. Client-side JavaScript coverage separates only 18 of the same pairs and does not react to removed assertions. Skipping tests lowers the score two to three times more than removing every assertion, because Playwright's actionability checks act as implicit oracles. The score depends strongly on how many page elements are mutated: quadrupling the scope triples the cost and lowers the score by up to 19 points. Finally, the scores previously reported for the same applications are about twice ours and internally inconsistent. Our results support mutation analysis as an adequacy measure for E2E suites, provided that the score is reported together with its mutation scope.
+The mutation score orders all 49 pairs of suite versions of known relative quality correctly, 42 of them with a statistically significant difference, and mutants killed only by the weaker version are rare. Client-side JavaScript coverage separates only 19 of the same pairs and server-side PHP coverage 30; neither reacts to removed assertions, except where removing them also removes requests. Skipping tests lowers the score two to three times more than removing every assertion, because Playwright's actionability checks act as implicit oracles. The score depends strongly on how many page elements are mutated: quadrupling the scope triples the cost and lowers the score by up to 19 points. Finally, the scores previously reported for the same applications are about twice ours and internally inconsistent. Our results support mutation analysis as an adequacy measure for E2E suites, provided that the score is reported together with its mutation scope.
 \end{abstract}
 
 \begin{CCSXML}
@@ -54,11 +54,11 @@ The standard adequacy measure, code coverage, fits E2E testing poorly. The code 
 
 Mutation analysis addresses exactly this blindness, and it has been adapted to web applications at several levels: server-side code and HTML~\cite{praphamontripong2010web,praphamontripong2016evaluation}, client-side JavaScript~\cite{mirshokraie2013efficient,mirshokraie2015guided}, the dynamic DOM~\cite{yandrapally2021maewu,leotta2024mutta} and, most recently, several layers at once~\cite{gozutok2025thesis}. Mutating the running application instead of its source code makes the analysis independent of the server's language, which is what makes it attractive for E2E suites. The evaluations of these approaches report mutation scores, sometimes per operator, but none asks the question an adopter needs answered first: \emph{does a higher mutation score indicate a better E2E suite?} For unit tests the validity of mutants as a stand-in for real faults has been studied extensively~\cite{just2014mutants,papadakis2018mutation}. For E2E tests, where faults are injected into the rendered page and the oracle is a mix of explicit assertions and the browser automation's own checks, it has not.
 
-This paper answers that question empirically. We take the seven web applications and E2E suites of the BEWT benchmark~\cite{bewt}, port the suites to Playwright, and run multilayer mutation analysis that mutates the DOM, the HTTP traffic and the test scripts. For each suite we build four weakened versions, with half or all assertions removed, half the tests skipped, or both, whose quality order is known by construction. We then ask whether the mutation score recovers that order, and compare it with client-side JavaScript coverage measured on the same versions. We also measure how strongly the score depends on its mutation scope, and test the scores that prior work reported for the same applications.
+This paper answers that question empirically. We take the seven web applications and E2E suites of the BEWT benchmark~\cite{bewt}, port the suites to Playwright, and run multilayer mutation analysis that mutates the DOM, the HTTP traffic and the test scripts. For each suite we build four weakened versions, with half or all assertions removed, half the tests skipped, or both, whose quality order is known by construction. We then ask whether the mutation score recovers that order, and compare it with client-side JavaScript and server-side PHP coverage measured on the same versions. We also measure how strongly the score depends on its mutation scope, and test the scores that prior work reported for the same applications.
 
 \paragraph{Contributions.}
 \begin{itemize}
-\item A discrimination study of E2E mutation analysis on 7 applications and 35 suite versions. The mutation score orders 45 of 45 pairs of known relative quality correctly (38 significant); client-side coverage separates 18 (Section~\ref{sec:rq1}, \ref{sec:rq2}).
+\item A discrimination study of E2E mutation analysis on 7 applications and 35 suite versions. The mutation score orders 49 of 49 pairs of known relative quality correctly (42 significant); client-side JavaScript coverage separates 19 and server-side PHP line coverage 30 (Section~\ref{sec:rq1}, \ref{sec:rq2}).
 \item Evidence that Playwright's actionability checks act as implicit oracles: removing every assertion costs 2--5 score points, skipping half of the tests 6--14 (Section~\ref{sec:rq1}).
 \item A characterisation of mutation scope and layers: going from 4 to 16 mutated elements per page multiplies the cost by up to 3.8 and lowers the score by up to 19 points, and the mutants added at higher scopes are almost never killed (Section~\ref{sec:rq3}).
 \item An independent re-execution of a prior multilayer study on the same applications, whose reported scores (56--65\,\%) are about twice ours and internally inconsistent (Section~\ref{sec:rq4}).
@@ -104,7 +104,7 @@ We address four research questions.
 
 \begin{description}
 \item[RQ1 (discrimination)] Does the mutation score rank E2E suites of known relative quality correctly?
-\item[RQ2 (coverage baseline)] Does client-side code coverage rank the same suites?
+\item[RQ2 (coverage baseline)] Does code coverage, client-side or server-side, rank the same suites?
 \item[RQ3 (scope and layers)] How do the mutation scope and the mutation layer affect the score and its cost?
 \item[RQ4 (re-execution)] Do the mutation scores previously reported for these applications hold?
 \end{description}
@@ -143,11 +143,11 @@ By construction, removing assertions or tests can only weaken the oracle or the 
 
 \paragraph{Mutation runs.} For the full suites we execute all mutants at PWE-4, PWE-8 and PWE-16 (RQ3, RQ4); for the suite versions all mutants at PWE-4 (RQ1). In RQ1 every version is scored on the same \emph{comparison set}: the DOM and network mutants executed by the full suite. Test-script mutants are excluded from the comparison because each version has its own test code.
 
-\paragraph{Coverage.} We measure client-side JavaScript coverage with Chromium's precise block coverage, collected over the DevTools protocol from every page of the browser context and merged per script (byte and function coverage). Each version runs five times, since coverage varies between runs. \todo{Server-side PHP line and branch coverage with Xdebug on a common per-application file denominator (running).}
+\paragraph{Coverage.} We measure client-side JavaScript coverage with Chromium's precise block coverage, collected over the DevTools protocol from every page of the browser context and merged per script (byte and function coverage). Each version runs five times, since coverage varies between runs. Server-side PHP coverage is recorded with Xdebug~\cite{xdebug} per HTTP request, also over five runs per version, and merged per run. Its denominator is common to all versions of an application: the executable lines of every file loaded in at least one run of any version, excluding third-party and cached code (vendor directories, compiled templates). On Kanboard and MantisBT we also record branch coverage (Xdebug's branch check, counting the outgoing edges of decision blocks); on the other applications it slowed requests about sevenfold and made timing-sensitive tests fail, so we record lines only.
 
 \paragraph{Statistics.} We report scores with 95\,\% Wilson intervals. Two versions are compared with McNemar's exact test on the mutants killed by exactly one of them. Coverage \emph{separates} a pair when the stronger version's minimum over five runs exceeds the weaker version's maximum.
 
-\paragraph{Setup.} Four mutants run concurrently, each against its own application container (MediaWiki: one shared instance with run-unique test data). All runs used the same machine \todo{CPU, RAM}, Chromium \todo{version} and Playwright \todo{version}. In total, the full-suite runs at PWE-16 took 532 machine-hours of mutant execution.
+\paragraph{Setup.} Four mutants run concurrently, each against its own application container (MediaWiki: one shared instance with run-unique test data). All runs used the same machine (Intel Core i7-8700K, 6 cores and 12 threads, 64\,GB RAM, Ubuntu with Linux 5.15), Chromium 153 (Chrome for Testing 153.0.8010.12) and Playwright 1.63.0. In total, the full-suite runs at PWE-16 took 532 machine-hours of mutant execution.
 
 %% ---------------------------------------------------------------------------
 \section{Results}
@@ -166,56 +166,57 @@ By construction, removing assertions or tests can only weaken the oracle or the 
   legend style={at={(0.5,1.02)},anchor=south,legend columns=5,font=\small,draw=none},
   enlarge x limits=0.08, ymajorgrids, grid style={gray!25}]
 \addplot[fill=black!80] coordinates {(Bludit,25.8) (Claroline,25.3) (Joomla,23.1) (Kanboard,32.1) (MantisBT,22.0) (MediaWiki,22.2) (PrestaShop,14.5)};
-\addplot[fill=black!55] coordinates {(Bludit,22.9) (Claroline,24.4) (Kanboard,31.3) (MantisBT,21.6) (MediaWiki,21.0) (PrestaShop,12.9)};
-\addplot[fill=black!35] coordinates {(Bludit,21.3) (Claroline,22.5) (Kanboard,29.9) (MantisBT,20.3) (MediaWiki,18.8) (PrestaShop,12.1)};
+\addplot[fill=black!55] coordinates {(Bludit,22.9) (Claroline,24.4) (Joomla,20.3) (Kanboard,31.3) (MantisBT,21.6) (MediaWiki,21.0) (PrestaShop,12.9)};
+\addplot[fill=black!35] coordinates {(Bludit,21.3) (Claroline,22.5) (Joomla,19.4) (Kanboard,29.9) (MantisBT,20.3) (MediaWiki,18.8) (PrestaShop,12.1)};
 \addplot[fill=blue!45] coordinates {(Bludit,12.3) (Claroline,14.9) (Joomla,13.9) (Kanboard,18.2) (MantisBT,15.8) (MediaWiki,12.9) (PrestaShop,8.9)};
 \addplot[fill=blue!20] coordinates {(Bludit,11.7) (Claroline,14.5) (Joomla,13.7) (Kanboard,17.8) (MantisBT,15.5) (MediaWiki,12.6) (PrestaShop,8.2)};
 \legend{\full,\aF,\aH,\tF,\aFtF}
 \end{axis}
 \end{tikzpicture}
-\caption{Mutation score of the five suite versions on the full suite's DOM and network mutants (PWE-4). \todo{Joomla \aF{} and \aH{} are running.}}
+\caption{Mutation score of the five suite versions on the full suite's DOM and network mutants (PWE-4).}
 \label{fig:rq1}
 \end{figure}
 
-Figure~\ref{fig:rq1} shows the scores and Table~\ref{tab:pairs} the pairwise comparisons. On every application, the score orders every pair of versions as their construction does: 45 of 45 pairs (42 on the six complete applications plus three on Joomla), 38 of them with a significant difference ($p<0.05$). The seven non-significant pairs are the smallest weakenings: \full{} vs.\ \aF{} on Kanboard and MantisBT, \aF{} vs.\ \aH{} on Kanboard, and \tF{} vs.\ \aFtF{} on Bludit, Joomla, Kanboard and MantisBT, where only a handful of mutants differ.
+Figure~\ref{fig:rq1} shows the scores and Table~\ref{tab:pairs} the pairwise comparisons. On every application, the score orders every pair of versions as their construction does: 49 of 49 pairs, 42 of them with a significant difference ($p<0.05$). The seven non-significant pairs are the smallest weakenings: \full{} vs.\ \aF{} on Kanboard and MantisBT, \aF{} vs.\ \aH{} on Kanboard, and \tF{} vs.\ \aFtF{} on Bludit, Joomla, Kanboard and MantisBT, where only a handful of mutants differ.
 
 \begin{table}[t]
-\caption{Pairwise comparison of suite versions (DOM + network mutants, PWE-4). For each application: pairs ordered correctly by the mutation score, of which significant (McNemar, $p<0.05$), the largest number of mutants killed only by the weaker version in any pair, and pairs separated by client-side coverage (bytes / functions).}
+\caption{Pairwise comparison of suite versions (DOM + network mutants, PWE-4). For each application: pairs ordered correctly by the mutation score, of which significant (McNemar, $p<0.05$), the largest number of mutants killed only by the weaker version in any pair, and pairs separated by client-side JavaScript coverage (bytes / functions) and by server-side PHP line coverage.}
 \label{tab:pairs}
 \small
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrrrrr}
 \toprule
-Application & Comparison set & Ordered & Significant & Max.\ weaker-only kills & Coverage separates \\
+Application & Comparison set & Ordered & Significant & Max.\ weaker-only kills & JS cov. & PHP cov. \\
 \midrule
-Bludit & 897 & 7/7 & 6 & 3 & 2 / 0 \\
-Claroline & 2{,}027 & 7/7 & 7 & 0 & 3 / 3 \\
-Joomla\textsuperscript{*} & 1{,}692 & 3/3 & 2 & 13 & 2 / 2 \\
-Kanboard & 675 & 7/7 & 4 & 8 & 4 / 3 \\
-MantisBT & 1{,}130 & 7/7 & 5 & 3 & 0 / 0 \\
-MediaWiki & 1{,}736 & 7/7 & 7 & 1 & 4 / 4 \\
-PrestaShop & 2{,}062 & 7/7 & 7 & 6 & 3 / 3 \\
+Bludit & 897 & 7/7 & 6 & 3 & 2 / 0 & 3 \\
+Claroline & 2{,}027 & 7/7 & 7 & 0 & 3 / 3 & 3 \\
+Joomla & 1{,}692 & 7/7 & 6 & 14 & 3 / 3 & 3 \\
+Kanboard & 675 & 7/7 & 4 & 8 & 4 / 3 & 6 \\
+MantisBT & 1{,}130 & 7/7 & 5 & 3 & 0 / 0 & 3 \\
+MediaWiki & 1{,}736 & 7/7 & 7 & 1 & 4 / 4 & 6 \\
+PrestaShop & 2{,}062 & 7/7 & 7 & 6 & 3 / 3 & 6 \\
 \midrule
-Total & & 45/45 & 38 & & 18 / 15 \\
+Total & & 49/49 & 42 & & 19 / 16 & 30 \\
 \bottomrule
-\multicolumn{6}{l}{\footnotesize \textsuperscript{*}\aF{} and \aH{} running; \todo{update}.}
 \end{tabular}
 \end{table}
 
-\paragraph{Weaker versions rarely kill what stronger ones miss.} If the score merely fluctuated, the weaker version of a pair would kill some mutants the stronger one misses. This is rare: Claroline has no such mutant in any pair, MediaWiki at most one, and the other complete applications at most 3 to 8 per pair, against tens to hundreds of mutants killed only by the stronger version. The exception is Joomla's \tF{} vs.\ \aFtF{} (16 vs.\ 13), two versions that differ only in a few assertions of the remaining tests, where test flakiness outweighs the weakening. \todo{Flakiness measurement (running) to quantify this.}
+\paragraph{Weaker versions rarely kill what stronger ones miss.} If the score merely fluctuated, the weaker version of a pair would kill some mutants the stronger one misses. This is rare: Claroline has no such mutant in any pair, MediaWiki at most one, and the other complete applications at most 3 to 8 per pair, against tens to hundreds of mutants killed only by the stronger version. The exception is Joomla, in two pairs that differ only in a few assertions: \aF{} vs.\ \aH{} (29 vs.\ 14) and \tF{} vs.\ \aFtF{} (16 vs.\ 13). There, test flakiness is of the same order as the weakening, and the second pair is the only one on Joomla without a significant difference. \todo{Flakiness measurement (running) to quantify this.}
 
 \paragraph{Tests matter more than assertions.} Skipping half of the tests lowers the score by 6 to 14 points; removing \emph{every} assertion lowers it by only 2 to 5 points. The reason is that most kills do not come from assertions. When a mutant hides, disables, moves or relabels an element, a later step of the test fails because Playwright's actionability checks cannot find, see or click its target~\cite{playwright_actionability}. Explicit assertions add kills mainly on the last steps of a test, after which no action follows, and for faults that change content without blocking any interaction. This differs from unit testing, where the number of assertions is a strong predictor of suite effectiveness~\cite{zhang2015assertions}: in E2E suites a large part of the oracle is implicit in the actions themselves.
 
 \begin{quote}
-\textbf{RQ1:} The mutation score ranks all 45 pairs of suite versions of known quality correctly, 38 significantly. Weaker versions rarely kill mutants that stronger ones miss. Removing tests lowers the score far more than removing assertions, because actionability checks act as implicit oracles.
+\textbf{RQ1:} The mutation score ranks all 49 pairs of suite versions of known quality correctly, 42 significantly. Weaker versions rarely kill mutants that stronger ones miss. Removing tests lowers the score far more than removing assertions, because actionability checks act as implicit oracles.
 \end{quote}
 
-\subsection{RQ2: Does Client-Side Coverage Rank the Same Suites?}
+\subsection{RQ2: Does Code Coverage Rank the Same Suites?}
 \label{sec:rq2}
 
-Client-side coverage separates 18 of the 45 pairs by bytes and 15 by functions (Table~\ref{tab:pairs}), against 45 for the mutation score. It fails in three distinct ways. First, it does not react to removed assertions: on MantisBT, \aF{} and \aH{} even cover slightly more JavaScript than the full suite (53.6\,\% and 53.5\,\% vs.\ 53.2\,\%). Second, on Bludit and MantisBT it does not separate even the versions with half of the tests skipped, because the remaining tests load the same scripts. Third, it is noisy where it does move: on MediaWiki the full suite's byte coverage ranges from 36.4\,\% to 41.8\,\% over five runs, because explicit assertions also wait for lazily loaded JavaScript, and without them a test moves on before those scripts run. Where coverage does separate pairs, it separates the ones that differ in skipped tests.
+\paragraph{Client-side coverage.} JavaScript coverage separates 19 of the 49 pairs by bytes and 16 by functions (Table~\ref{tab:pairs}), against 49 for the mutation score. It fails in three distinct ways. First, it does not react to removed assertions: on MantisBT, \aF{} and \aH{} even cover slightly more JavaScript than the full suite (53.6\,\% and 53.5\,\% vs.\ 53.2\,\%). Second, on Bludit and MantisBT it does not separate even the versions with half of the tests skipped, because the remaining tests load the same scripts. Third, it is noisy where it does move: on MediaWiki the full suite's byte coverage ranges from 36.4\,\% to 41.8\,\% over five runs, because explicit assertions also wait for lazily loaded JavaScript, and without them a test moves on before those scripts run. Where coverage does separate pairs, it separates the ones that differ in skipped tests.
+
+\paragraph{Server-side coverage.} PHP line coverage separates 30 of the 49 pairs (Table~\ref{tab:pairs}); on Kanboard and MantisBT, branch coverage separates exactly the same pairs as line coverage. It separates all 21 pairs in which the weaker version skips tests the stronger one runs. Of the 28 pairs that differ only in removed assertions, it separates 9, against 28 ordered and 21 significant for the mutation score. All 9 are on Kanboard, MediaWiki and PrestaShop, and in every one the weaker version also sends fewer requests per run (PrestaShop: 1{,}124, 1{,}075 and 1{,}045 for \full{}, \aF{} and \aH{}). A Playwright assertion retries until the page reaches the expected state; without it, a test moves on, or ends, before some requests are sent. Server-side coverage thus reacts to assertions only through this timing side effect, not to the checks themselves. On the other four applications, \full{}, \aF{} and \aH{} send the same requests and cover the same lines to within 0.01 points: 50.52\,\% for all three on Bludit, whose scores are 25.8, 22.9 and 21.3\,\%.
 
 \begin{quote}
-\textbf{RQ2:} Client-side JavaScript coverage separates 18 of 45 pairs. It is insensitive to the oracle and, on applications whose tests load the same scripts, to the tests themselves. \todo{Server-side PHP coverage.}
+\textbf{RQ2:} Client-side JavaScript coverage separates 19 of 49 pairs, server-side PHP line coverage 30. Both separate suites that differ in tests; neither measures the oracle. PHP coverage separates 9 of the 28 pairs that differ only in assertions, and only where removing assertions also removes requests; JavaScript coverage is, in addition, insensitive to skipped tests on applications whose tests load the same scripts.
 \end{quote}
 
 \subsection{RQ3: How Do Scope and Layer Affect the Score?}
@@ -267,7 +268,7 @@ We cannot attribute the gap to a single cause, because the original implementati
 \section{Discussion}
 \label{sec:discussion}
 
-\paragraph{Implications for practitioners.} A mutation score is a usable adequacy signal for E2E suites: it reacts to both weaker oracles and fewer tests, and it does so consistently across applications. Coverage, the cheaper alternative, is a poor substitute for E2E suites even in its client-side form, because what an E2E test executes is largely fixed by the pages it visits. Teams should report a score together with its scope, and choose a small scope: PWE-4 keeps 80--93\,\% of the kills of PWE-16 at about a third of its cost. Several operators are never or almost never killed (opacity, forced scrolling, placeholder removal, network latency) and can be dropped to save time.
+\paragraph{Implications for practitioners.} A mutation score is a usable adequacy signal for E2E suites: it reacts to both weaker oracles and fewer tests, and it does so consistently across applications. Coverage, the cheaper alternative, is a poor substitute for E2E suites on either side of the application, because what an E2E test executes is largely fixed by the pages it visits, not by what it checks. Teams should report a score together with its scope, and choose a small scope: PWE-4 keeps 80--93\,\% of the kills of PWE-16 at about a third of its cost. Several operators are never or almost never killed (opacity, forced scrolling, placeholder removal, network latency) and can be dropped to save time.
 
 \paragraph{Implications for researchers.} The low cost of removing assertions suggests that E2E oracle research should look beyond explicit assertions: actionability checks are a substantial, free oracle that any comparison of E2E suites must account for. Mutation-based evaluations of web testing tools should publish their scope and their subjects' concurrency setup, since both move the score by tens of points. Network-layer mutation needs applications with JSON APIs to be meaningful; on server-rendered applications most of its operators do not apply.
 
@@ -278,7 +279,7 @@ Running thousands of mutants against stateful applications exposed problems that
 %% ---------------------------------------------------------------------------
 \section{Threats to Validity}
 
-\paragraph{Construct validity.} Our score divides by executed mutants without equivalence analysis, so it is a lower bound of the score over non-equivalent mutants. \todo{Manual equivalence analysis of a stratified sample of survivors (January).} Suite versions of known quality are an artificial ground truth; they model weaker oracles and fewer tests, not every way a real suite can be weak. Client-side coverage is only one form of coverage; server-side coverage may behave differently. \todo{PHP coverage results.}
+\paragraph{Construct validity.} Our score divides by executed mutants without equivalence analysis, so it is a lower bound of the score over non-equivalent mutants. \todo{Manual equivalence analysis of a stratified sample of survivors (January).} Suite versions of known quality are an artificial ground truth; they model weaker oracles and fewer tests, not every way a real suite can be weak. Branch coverage was recorded on only two applications, because Xdebug's branch check slowed requests enough to make timing-sensitive tests fail on the others; where recorded, it separated the same pairs as line coverage. Recording coverage changes timing: in a few runs, tests failed under recording (PrestaShop's employee registration in two to three of five runs per version, MediaWiki in up to five runs of a version). These runs are kept, so coverage is reported over all five runs. Joomla's Docker image ships Xdebug, which was loaded in all Joomla runs, including the mutation runs.
 
 \paragraph{Internal validity.} Weakened versions were generated with a single random seed (42); a different choice of removed assertions or tests could change individual pairs. \todo{Results for additional seeds (running).} E2E tests are flaky; a flaky failure counts as a kill. We required two clean runs before mutating any version and observed few weaker-only kills, but Joomla shows that flakiness can dominate small differences. \todo{Flakiness rates per application.} The tool re-implements a design described in prose; where the description was underspecified we documented our decisions in the replication package.
 
@@ -287,7 +288,7 @@ Running thousands of mutants against stateful applications exposed problems that
 %% ---------------------------------------------------------------------------
 \section{Conclusion}
 
-On seven web applications and 35 suite versions of known relative quality, the mutation score of multilayer mutation analysis ranks E2E suites correctly, and client-side code coverage mostly does not. Most of the score's discriminating power comes from the browser automation's implicit oracle rather than from explicit assertions, the score depends strongly on its mutation scope, and previously reported scores for the same applications do not hold. We recommend reporting E2E mutation scores at a small, stated scope, and evaluating E2E adequacy measures against suites of known quality before trusting them.
+On seven web applications and 35 suite versions of known relative quality, the mutation score of multilayer mutation analysis ranks E2E suites correctly, while client-side and server-side code coverage both fail to detect weaker oracles. Most of the score's discriminating power comes from the browser automation's implicit oracle rather than from explicit assertions, the score depends strongly on its mutation scope, and previously reported scores for the same applications do not hold. We recommend reporting E2E mutation scores at a small, stated scope, and evaluating E2E adequacy measures against suites of known quality before trusting them.
 
 %% ---------------------------------------------------------------------------
 \section*{Data Availability}
