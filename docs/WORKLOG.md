@@ -9,6 +9,13 @@ The holiday chain is `experiments/chains/chain-holidays.sh`, with its log in `ch
 3. PHP coverage leftovers (none are left);
 4. extra seed 2.
 
+## 2026-12-15 (Tue), late addendum (22:50)
+
+- **Joomla flakiness redo:** done. Now ≤ 0.43 % failed test executions per version, at most 3 of 20 runs with a failure. Over all apps, ≤ 0.75 % per version. Added to the paper (threats, RQ1) and to `RECONSTRUCTION.md`.
+- **Bludit seed 1:** done. 7/7 pairs ordered correctly, all 7 significant. asserts-100 is the same suite in every seed and scored 21.2 % against 21.3 % before (190 vs 191 kills), even though part of the run was at high load.
+- **Kanboard gate failures:** these come from load, not leftover state, since every test restores its own database. At load around 20 the failing runs take 35–44 s against 10–12 s. The retry at 18:12 started too early (my queueing mistake) and failed again for the same reason. The 3 versions will be retried by the chain's step 3, when nothing else runs.
+- **MediaWiki seed 1:** running since 20:10.
+
 ## 2026-12-15 (Tue)
 
 - **Holiday chain:** started at 06:07 as planned.

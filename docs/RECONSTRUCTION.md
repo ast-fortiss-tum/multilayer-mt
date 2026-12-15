@@ -431,6 +431,29 @@ per version, and MediaWiki's asserts-50 and asserts-100 had a few failures. Thes
 kept. On Joomla, slot 3's database was unreachable in the first attempt (every test
 failed), so its 6 runs were redone on slots 0–2.
 
+### Flakiness of the unmutated suites
+
+`experiments/chains/flaky.sh` ran every suite version 20 times without mutation: 5 runs on each of the
+4 pool slots at the same time, one worker each, no retries, the same setup as the mutation runs.
+Report: `experiments/results/flakiness/flakiness.md`.
+
+| App | Failed test executions | Worst version |
+|---|---|---|
+| Bludit, MantisBT, MediaWiki | 0 in every version | |
+| Kanboard | at most 0.17 % | |
+| PrestaShop | at most 0.63 % | |
+| Joomla | at most 0.43 % | asserts-50: 3 of 20 runs had a failure |
+| Claroline | at most 0.75 % | asserts-50: 4 of 20 runs had a failure |
+
+The first Joomla attempt showed a 50 % failure rate. That was not flakiness. Slots 1 and 3 had corrupt
+InnoDB redo logs, so MySQL did not start, and every test failed on its first `docker exec mysql`.
+The first PHP coverage attempt failed on slot 3 for the same reason. After the containers were
+recreated (`setup.sh --reset 4`), those 50 runs were redone.
+
+Load matters. With load around 20 (other jobs on the machine), Kanboard's unmutated seed-1 suites
+failed 1 to 4 tests per run. Those runs took 35–44 s against 10–12 s, and every test restores its
+own database, so the failures were timeouts. The same suites passed at normal load.
+
 ### Problems found while running the study
 
 These are about running the suites, not about the operators. Each one changed results
