@@ -9,6 +9,30 @@ The holiday chain is `experiments/chains/chain-holidays.sh`, with its log in `ch
 3. PHP coverage leftovers (none are left);
 4. extra seed 2.
 
+## 2026-12-15 (Tue)
+
+- **Holiday chain:** started at 06:07 as planned.
+- **Flakiness check:** ran 06:08–14:17, 20 unmutated runs per suite version on the 4 slots, no retries. Results in `experiments/results/flakiness/flakiness.md`.
+
+  | App | Failed test executions | Notes |
+  |---|---|---|
+  | Bludit, MantisBT, MediaWiki | 0 | none in any version |
+  | Kanboard | ≤ 0.17 % per version | 1 failed test in 20 runs, in 2 versions |
+  | PrestaShop | ≤ 0.63 % per version | |
+  | Claroline | ≤ 0.75 % per version | at most 4 of 20 runs had a failure |
+  | Joomla | invalid | slots 1 and 3 failed every test |
+
+  - Joomla's two slots had corrupt InnoDB redo logs, so MySQL did not start; the first PHP coverage attempt failed on slot 3 for the same reason. The slots 0 and 2 runs are fine (1 failure in 50 runs, a TinyMCE iframe timeout).
+  - Fix: recreated the 4 Joomla containers (`setup.sh --reset 4`); MySQL works on all slots. The 50 runs of slots 1 and 3 are being redone (running).
+- **Seed 1, Kanboard:**
+  - tests-50 done.
+  - asserts-50-tests-50, asserts-100 and asserts-50 were skipped as "not clean". This was environmental: right after the tests-50 mutation run, 1–2 tests failed on the unmutated app. asserts-100 is identical across seeds and passes 30/30 after a container restart.
+  - New `experiments/chains/seed-runner.sh` restarts the app before each gate. It redoes the 3 skipped versions, queued behind the Joomla redo.
+- **Seed 1, Bludit:** tests-50 and asserts-50-tests-50 done; asserts-100 running.
+- **Chain change:** the chain's step 3 (`chain-holidays-extra.sh`, read when the chain gets there; PHP coverage is already done) now retries any skipped seed-1 versions, then runs seed 2 with `seed-runner.sh`. The chain's own seed-2 loop will find everything done.
+- **Load:** reached about 20 at 18:10, with crawlbench, Bludit seed 1, the Joomla redo and Kanboard all running. I paused the Kanboard redo to keep the load near 12. Crawlbench's main queue ends tonight, and the machine is ours from about 12-16/17.
+- **Next:** finish the Joomla flakiness redo and add flakiness to the paper; redo Kanboard seed 1; seed 1 continues with MediaWiki, Claroline, MantisBT and PrestaShop. ETA for seed 1 is about 12-19/20, seed 2 about 12-24.
+
 ## 2026-12-14 (Mon)
 
 - **PHP coverage:** finished for all 7 apps, 25 runs each. Joomla's slot 3 had an unreachable database on the first try, so its 6 runs were redone on slots 0–2.
