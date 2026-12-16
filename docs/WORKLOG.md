@@ -9,6 +9,22 @@ The holiday chain is `experiments/chains/chain-holidays.sh`, with its log in `ch
 3. PHP coverage leftovers (none are left);
 4. extra seed 2.
 
+## 2026-12-16 (Wed)
+
+- **Seed 1 progress:** MediaWiki done (20:10 → 12:57), Claroline started at 12:58 (tests-50 done, asserts-50-tests-50 running).
+- **Problem: the MediaWiki seed-1 and seed-2 suites were generated without `--keep 04-create-and-link-page.spec.ts:26`.**
+  - That assertion waits until the link inspector closes. Seed 42 keeps it (as for the three Joomla toPass blocks).
+  - Seed 1's asserts-100 removed it: test 04 then races the editor, and the run scored 32.1 % against 18.8 % for seed 42, with 248 mutants killed only by the weaker version. The run is invalid; it is kept aside as `mediawiki-variants-s1/asserts-100-nokeep-invalid`.
+  - Seed 1's asserts-50 and asserts-50-tests-50 happen to keep line 26, so they are valid. tests-50 removes no assertions.
+  - **Fix:** regenerated with the keep (same seeds). Seed 1's asserts-100 is replaced, and it equals seed 42's, because "all assertions except the kept one" does not depend on the seed. All of seed 2's MediaWiki versions are replaced; seed 2 has not started. The seed-1 asserts-100 run is redone in the chain's step 3 (`seed-runner.sh`).
+  - The other apps have no kept assertions, so their seeds are not affected; Joomla is not part of the seed runs.
+- **Seed 1 so far (DOM + network, pairs ordered by construction):**
+  - Bludit 7/7, all significant.
+  - MediaWiki 5/5 valid pairs, all significant; full vs asserts-50 is 1.7 points, against 1.2 at seed 42.
+  - Kanboard and Claroline: tests-50 only so far, both concordant (p < 0.001).
+- **Load:** about 20 at 18:00, from Claroline, crawlbench's last 3 recheck lanes, and whoopsie plus s1-agent (about 1.3 cores). I asked crawlbench not to start new rechecks above load 13.
+- **Next:** Claroline (about 12 h), MantisBT, PrestaShop (about 30 h); then step 3 (Kanboard s1 retries, MediaWiki s1 asserts-100) and seed 2. Seed 1 ends about 12-19, seed 2 about 12-24/25.
+
 ## 2026-12-15 (Tue), late addendum (22:50)
 
 - **Joomla flakiness redo:** done. Now ≤ 0.43 % failed test executions per version, at most 3 of 20 runs with a failure. Over all apps, ≤ 0.75 % per version. Added to the paper (threats, RQ1) and to `RECONSTRUCTION.md`.
